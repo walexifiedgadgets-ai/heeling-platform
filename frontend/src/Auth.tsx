@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { supabase } from './lib/supabase'
+
 import {
   Activity,
   ArrowLeft,
@@ -13,8 +14,12 @@ import {
 
 type AuthMode = 'signup' | 'signin'
 
-export default function Auth() {
-  const [mode, setMode] = useState<AuthMode>('signup')
+interface AuthProps {
+  initialMode?: AuthMode
+}
+
+export default function Auth({ initialMode = 'signup' }: AuthProps) {
+  const [mode, setMode] = useState<AuthMode>(initialMode)
   const [fullName, setFullName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
