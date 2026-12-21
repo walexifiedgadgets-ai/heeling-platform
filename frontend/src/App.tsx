@@ -13,16 +13,20 @@ import {
 } from 'lucide-react'
 
 function App() {
-  const [showAuth, setShowAuth] = useState(false)
+  const [authMode, setAuthMode] = useState<'signup' | 'signin' | null>(null)
 
-  if (showAuth) {
-    return <Auth />
+  if (authMode !== null) {
+    return (
+      <Auth
+        key={authMode}
+        initialMode={authMode}
+      />
+    )
   }
 
   return (
     <div className="min-h-screen bg-white text-slate-900">
 
-      {/* Navigation */}
       <header className="flex items-center justify-between px-6 py-5 border-b border-slate-100">
         <div className="flex items-center gap-2">
           <div className="bg-blue-600 text-white p-2 rounded-xl">
@@ -36,14 +40,14 @@ function App() {
 
         <div className="flex gap-3">
           <button
-            onClick={() => setShowAuth(true)}
+            onClick={() => setAuthMode('signin')}
             className="text-sm font-semibold text-slate-700"
           >
             Sign in
           </button>
 
           <button
-            onClick={() => setShowAuth(true)}
+            onClick={() => setAuthMode('signup')}
             className="bg-blue-600 text-white px-4 py-2 rounded-xl text-sm font-semibold"
           >
             Get started
@@ -51,7 +55,6 @@ function App() {
         </div>
       </header>
 
-      {/* Hero */}
       <main>
         <section className="px-6 py-24 text-center bg-gradient-to-b from-blue-50 to-white">
 
@@ -76,7 +79,7 @@ function App() {
           <div className="flex flex-col sm:flex-row justify-center gap-4 mt-10">
 
             <button
-              onClick={() => setShowAuth(true)}
+              onClick={() => setAuthMode('signup')}
               className="bg-blue-600 hover:bg-blue-700 text-white px-8 py-4 rounded-xl font-semibold flex items-center justify-center gap-2"
             >
               Create your account
@@ -98,7 +101,6 @@ function App() {
 
         </section>
 
-        {/* Ecosystem */}
         <section id="ecosystem" className="px-6 py-20 max-w-6xl mx-auto">
 
           <div className="text-center mb-12">
@@ -175,7 +177,6 @@ function App() {
           </div>
         </section>
 
-        {/* Footer */}
         <footer className="bg-slate-950 text-white px-6 py-12 text-center">
           <h2 className="text-2xl font-bold text-blue-400">
             HEELING
