@@ -1,0 +1,40 @@
+:root {
+  font-family: Inter, Arial, sans-serif;
+  color: #102a43;
+  background: #f5f9ff;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+}
+
+main {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 24px;
+}
+
+h1 {
+  color: #2563eb;
+  font-size: clamp(3rem, 10vw, 5rem);
+  margin-bottom: 8px;
+  letter-spacing: -3px;
+}
+
+p {
+  font-size: 1.1rem;
+  line-height: 1.6;
+}
