@@ -98,4 +98,16 @@ Planned development stages include:
 
 **Initial Market:** Nigeria
 
-**
+**Long-Term Vision:** Global
+
+---
+
+## Repository
+
+This repository contains the source code, documentation and development resources for the HEELING platform.
+
+---
+
+# HEELING
+
+*Healthcare, Connected.*
