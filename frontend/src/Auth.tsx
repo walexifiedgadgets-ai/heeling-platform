@@ -26,8 +26,27 @@ export default function Auth({ initialMode = 'signup' }: AuthProps) {
   const [confirmPassword, setConfirmPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
+  const [googleLoading, setGoogleLoading] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
+
+  async function handleGoogleSignIn() {
+    setError('')
+    setMessage('')
+    setGoogleLoading(true)
+
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: {
+        redirectTo: window.location.origin
+      }
+    })
+
+    if (error) {
+      setError(error.message)
+      setGoogleLoading(false)
+    }
+  }
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -158,6 +177,27 @@ export default function Auth({ initialMode = 'signup' }: AuthProps) {
 
           </div>
 
+          <button
+            type="button"
+            onClick={handleGoogleSignIn}
+            disabled={googleLoading || loading}
+            className="w-full flex items-center justify-center gap-3 border border-slate-200 hover:bg-slate-50 disabled:opacity-60 py-3.5 rounded-xl font-semibold text-slate-700 transition"
+          >
+            <span className="font-bold text-xl text-blue-600">G</span>
+            {googleLoading
+              ? 'Connecting to Google...'
+              : 'Continue with Google'
+            }
+          </button>
+
+          <div className="flex items-center gap-4 my-6">
+            <div className="flex-1 h-px bg-slate-200" />
+            <span className="text-xs text-slate-400 font-medium">
+              OR CONTINUE WITH EMAIL
+            </span>
+            <div className="flex-1 h-px bg-slate-200" />
+          </div>
+
           <form onSubmit={handleSubmit} className="space-y-5">
 
             {mode === 'signup' && (
@@ -274,7 +314,7 @@ export default function Auth({ initialMode = 'signup' }: AuthProps) {
 
             <button
               type="submit"
-              disabled={loading}
+              disabled={loading || googleLoading}
               className="w-full bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white py-4 rounded-xl font-semibold transition"
             >
               {loading
