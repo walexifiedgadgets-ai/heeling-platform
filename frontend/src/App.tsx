@@ -1,47 +1,56 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import Auth from './Auth'
 import { supabase } from './lib/supabase'
 
 import {
-  Activity,
-  ArrowRight,
-  ShieldCheck,
-  HeartPulse,
-  Stethoscope,
-  Building2,
-  Users,
-  MessageCircle,
-  LogOut,
-  UserCircle2,
-  LayoutDashboard
+  Activity, ArrowRight, ShieldCheck, HeartPulse, Stethoscope,
+  Building2, Users, MessageCircle, LogOut, UserCircle2,
+  LayoutDashboard, Settings, Save, Loader2
 } from 'lucide-react'
+
+interface Profile {
+  id: string
+  full_name: string
+  username: string | null
+  phone_number: string | null
+  country: string
+  location: string | null
+  bio: string | null
+}
+
+const emptyProfile = (id: string, name: string): Profile => ({
+  id,
+  full_name: name,
+  username: null,
+  phone_number: null,
+  country: 'Nigeria',
+  location: null,
+  bio: null
+})
 
 function App() {
   const [authMode, setAuthMode] = useState<'signup' | 'signin' | null>(null)
   const [session, setSession] = useState<Session | null>(null)
   const [checkingSession, setCheckingSession] = useState(true)
-  const [signOutError, setSignOutError] = useState('')
+  const [profile, setProfile] = useState<Profile | null>(null)
+  const [profileLoading, setProfileLoading] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [profileError, setProfileError] = useState('')
+  const [profileMessage, setProfileMessage] = useState('')
+  const [activeView, setActiveView] = useState<'overview' | 'profile'>('overview')
 
   useEffect(() => {
     let mounted = true
 
-    supabase.auth.getSession().then(({ data, error }) => {
+    supabase.auth.getSession().then(({ data }) => {
       if (!mounted) return
-
-      if (error) {
-        setSignOutError(error.message)
-      }
-
       setSession(data.session)
       setCheckingSession(false)
     })
 
-    const {
-      data: { subscription }
-    } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, nextSession) => {
       if (!mounted) return
-
       setSession(nextSession)
       setAuthMode(null)
       setCheckingSession(false)
@@ -53,318 +62,280 @@ function App() {
     }
   }, [])
 
-  async function handleSignOut() {
-    setSignOutError('')
-
-    const { error } = await supabase.auth.signOut()
-
-    if (error) {
-      setSignOutError(error.message)
+  useEffect(() => {
+    if (!session?.user) {
+      setProfile(null)
       return
     }
 
-    setSession(null)
-    setAuthMode(null)
+    let mounted = true
+    const user = session.user
+    const metadataName = user.user_metadata?.full_name || user.user_metadata?.name || ''
+
+    async function loadProfile() {
+      setProfileLoading(true)
+      setProfileError('')
+
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('id, full_name, username, phone_number, country, location, bio')
+        .eq('id', user.id)
+        .maybeSingle()
+
+      if (!mounted) return
+
+      if (error) {
+        setProfileError(
+          error.code === '42P01' || error.message.toLowerCase().includes('profiles')
+            ? 'The profile database is not ready yet. Run the HEELING profile SQL migration in Supabase first.'
+            : error.message
+        )
+        setProfile(emptyProfile(user.id, metadataName))
+      } else if (data) {
+        setProfile(data as Profile)
+      } else {
+        const initialProfile = emptyProfile(user.id, metadataName)
+        const { error: insertError } = await supabase.from('profiles').insert(initialProfile)
+        if (!mounted) return
+        if (insertError) {
+          setProfileError(insertError.message)
+          setProfile(initialProfile)
+        } else {
+          setProfile(initialProfile)
+        }
+      }
+
+      setProfileLoading(false)
+    }
+
+    loadProfile()
+
+    return () => {
+      mounted = false
+    }
+  }, [session?.user.id])
+
+  async function saveProfile(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!session?.user || !profile) return
+
+    setSaving(true)
+    setProfileError('')
+    setProfileMessage('')
+
+    const username = profile.username?.trim().replace(/^@/, '') || null
+    const payload = {
+      id: session.user.id,
+      full_name: profile.full_name.trim(),
+      username,
+      phone_number: profile.phone_number?.trim() || null,
+      country: profile.country.trim() || 'Nigeria',
+      location: profile.location?.trim() || null,
+      bio: profile.bio?.trim() || null
+    }
+
+    if (!payload.full_name) {
+      setProfileError('Please enter your full name.')
+      setSaving(false)
+      return
+    }
+
+    const { data, error } = await supabase
+      .from('profiles')
+      .upsert(payload, { onConflict: 'id' })
+      .select('id, full_name, username, phone_number, country, location, bio')
+      .single()
+
+    if (error) {
+      setProfileError(
+        error.code === '23505'
+          ? 'That username is already taken. Please choose another.'
+          : error.message
+      )
+    } else {
+      setProfile(data as Profile)
+      setProfileMessage('Your profile has been saved.')
+    }
+
+    setSaving(false)
+  }
+
+  async function signOut() {
+    const { error } = await supabase.auth.signOut()
+    if (error) setProfileError(error.message)
+    else {
+      setSession(null)
+      setActiveView('overview')
+    }
   }
 
   if (checkingSession) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50">
-        <div className="text-center">
-          <div className="bg-blue-600 text-white p-3 rounded-2xl inline-flex mb-4">
-            <Activity size={28} />
-          </div>
-          <p className="text-slate-500 font-medium">Loading HEELING...</p>
-        </div>
-      </div>
-    )
+    return <div className="min-h-screen flex items-center justify-center bg-slate-50 text-slate-500">Loading HEELING...</div>
   }
 
   if (session) {
-    const user = session.user
-    const displayName =
-      user.user_metadata?.full_name ||
-      user.user_metadata?.name ||
-      user.email?.split('@')[0] ||
-      'Member'
+    const displayName = profile?.full_name || session.user.email?.split('@')[0] || 'Member'
 
     return (
       <div className="min-h-screen bg-slate-50 text-slate-900">
         <header className="bg-white border-b border-slate-100 px-5 py-4">
           <div className="max-w-6xl mx-auto flex items-center justify-between gap-4">
             <div className="flex items-center gap-2">
-              <div className="bg-blue-600 text-white p-2 rounded-xl">
-                <Activity size={23} />
-              </div>
-              <span className="text-2xl font-bold tracking-tight text-blue-700">
-                HEELING
-              </span>
+              <div className="bg-blue-600 text-white p-2 rounded-xl"><Activity size={23} /></div>
+              <span className="text-2xl font-bold tracking-tight text-blue-700">HEELING</span>
             </div>
-
-            <button
-              onClick={handleSignOut}
-              className="flex items-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-50"
-            >
-              <LogOut size={17} />
-              Sign out
+            <button onClick={signOut} className="flex items-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-50">
+              <LogOut size={17} /> Sign out
             </button>
           </div>
         </header>
 
-        <main className="max-w-6xl mx-auto px-5 py-10">
-          <div className="bg-gradient-to-r from-blue-700 to-blue-500 rounded-3xl p-7 md:p-10 text-white shadow-lg">
-            <div className="flex items-center gap-2 text-blue-100 text-sm font-medium mb-4">
-              <ShieldCheck size={17} />
-              Your account is signed in
-            </div>
-
-            <h1 className="text-3xl md:text-4xl font-bold">
-              Welcome to HEELING, {displayName}.
-            </h1>
-
-            <p className="text-blue-100 mt-3 max-w-2xl leading-relaxed">
-              Your connected healthcare experience starts here. This is your
-              personal dashboard, and we'll build it out step by step.
-            </p>
-
-            <div className="mt-6 inline-flex items-center gap-2 bg-white/15 rounded-xl px-4 py-3 text-sm">
-              <UserCircle2 size={18} />
-              {user.email}
-            </div>
+        <div className="max-w-6xl mx-auto px-5 py-8">
+          <div className="flex flex-wrap gap-3 mb-7">
+            <button onClick={() => setActiveView('overview')} className={`flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold ${activeView === 'overview' ? 'bg-blue-600 text-white' : 'bg-white border border-slate-200 text-slate-600'}`}>
+              <LayoutDashboard size={17} /> Overview
+            </button>
+            <button onClick={() => setActiveView('profile')} className={`flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold ${activeView === 'profile' ? 'bg-blue-600 text-white' : 'bg-white border border-slate-200 text-slate-600'}`}>
+              <Settings size={17} /> Personal profile
+            </button>
           </div>
 
-          {signOutError && (
-            <div className="mt-5 bg-red-50 text-red-700 border border-red-100 rounded-xl p-4 text-sm">
-              {signOutError}
-            </div>
+          {profileError && <div className="mb-5 rounded-xl border border-red-100 bg-red-50 p-4 text-sm text-red-700">{profileError}</div>}
+          {profileLoading && <div className="mb-5 flex items-center gap-2 text-sm text-slate-500"><Loader2 size={17} className="animate-spin" /> Loading your profile...</div>}
+
+          {activeView === 'overview' && (
+            <>
+              <div className="bg-gradient-to-r from-blue-700 to-blue-500 rounded-3xl p-7 md:p-10 text-white shadow-lg">
+                <div className="flex items-center gap-2 text-blue-100 text-sm font-medium mb-4"><ShieldCheck size={17} /> Your account is signed in</div>
+                <h1 className="text-3xl md:text-4xl font-bold">Welcome to HEELING, {displayName}.</h1>
+                <p className="text-blue-100 mt-3 max-w-2xl leading-relaxed">Your connected healthcare experience starts here. Manage your personal identity and explore the HEELING ecosystem.</p>
+                <div className="mt-6 inline-flex items-center gap-2 bg-white/15 rounded-xl px-4 py-3 text-sm"><UserCircle2 size={18} />{session.user.email}</div>
+              </div>
+
+              <section className="mt-10">
+                <h2 className="text-xl font-bold mb-5">Your HEELING workspace</h2>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                  {[
+                    { icon: UserCircle2, title: 'Personal profile', text: 'Manage your personal identity and account information.', action: () => setActiveView('profile') },
+                    { icon: HeartPulse, title: 'Health wallet', text: 'A future home for your health-related information.' },
+                    { icon: Stethoscope, title: 'Find healthcare', text: 'Discover healthcare professionals and services.' },
+                    { icon: Building2, title: 'Organisations', text: 'Explore hospitals, clinics and healthcare organisations.' },
+                    { icon: MessageCircle, title: 'Messages', text: 'Your future space for connected conversations.' },
+                    { icon: ShieldCheck, title: 'Trust & verification', text: 'Learn how identity and professional verification will work.' }
+                  ].map((item) => {
+                    const Icon = item.icon
+                    return (
+                      <button key={item.title} onClick={item.action || (() => setProfileMessage('This section is planned and will be activated in a future development phase.'))} className="text-left bg-white border border-slate-200 rounded-2xl p-6 hover:shadow-md transition">
+                        <div className="bg-blue-50 text-blue-600 w-11 h-11 rounded-xl flex items-center justify-center mb-4"><Icon size={22} /></div>
+                        <h3 className="font-bold text-lg mb-2">{item.title}</h3>
+                        <p className="text-slate-500 text-sm leading-relaxed">{item.text}</p>
+                      </button>
+                    )
+                  })}
+                </div>
+                {profileMessage && <p className="mt-4 text-sm text-blue-700">{profileMessage}</p>}
+              </section>
+            </>
           )}
 
-          <section className="mt-10">
-            <div className="flex items-center gap-3 mb-6">
-              <div className="bg-blue-100 text-blue-700 p-2.5 rounded-xl">
-                <LayoutDashboard size={21} />
+          {activeView === 'profile' && profile && (
+            <section className="bg-white border border-slate-200 rounded-3xl p-6 md:p-9 max-w-3xl">
+              <div className="mb-7">
+                <div className="bg-blue-50 text-blue-700 w-14 h-14 rounded-2xl flex items-center justify-center mb-4"><UserCircle2 size={30} /></div>
+                <h1 className="text-2xl font-bold">Personal profile</h1>
+                <p className="text-slate-500 mt-2 text-sm">Manage the personal information connected to your HEELING account.</p>
               </div>
-              <div>
-                <h2 className="text-xl font-bold">Your dashboard</h2>
-                <p className="text-slate-500 text-sm">
-                  Your HEELING services will appear here.
-                </p>
-              </div>
-            </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-              {[
-                {
-                  icon: UserCircle2,
-                  title: 'Personal profile',
-                  text: 'Manage your personal identity and account information.'
-                },
-                {
-                  icon: HeartPulse,
-                  title: 'Health wallet',
-                  text: 'A future home for your health-related information.'
-                },
-                {
-                  icon: Stethoscope,
-                  title: 'Find healthcare',
-                  text: 'Discover healthcare professionals and services.'
-                },
-                {
-                  icon: Building2,
-                  title: 'Organisations',
-                  text: 'Explore hospitals, clinics and healthcare organisations.'
-                },
-                {
-                  icon: MessageCircle,
-                  title: 'Messages',
-                  text: 'Your future space for connected conversations.'
-                },
-                {
-                  icon: ShieldCheck,
-                  title: 'Trust & verification',
-                  text: 'Learn how identity and professional verification will work.'
-                }
-              ].map((item) => {
-                const Icon = item.icon
-
-                return (
-                  <div
-                    key={item.title}
-                    className="bg-white border border-slate-200 rounded-2xl p-6"
-                  >
-                    <div className="bg-blue-50 text-blue-600 w-11 h-11 rounded-xl flex items-center justify-center mb-4">
-                      <Icon size={22} />
-                    </div>
-                    <h3 className="font-bold text-lg mb-2">{item.title}</h3>
-                    <p className="text-slate-500 text-sm leading-relaxed">
-                      {item.text}
-                    </p>
+              <form onSubmit={saveProfile} className="space-y-5">
+                <div>
+                  <label className="block text-sm font-semibold mb-2">Full name *</label>
+                  <input value={profile.full_name} onChange={e => setProfile({ ...profile, full_name: e.target.value })} required maxLength={100} className="w-full border border-slate-200 rounded-xl px-4 py-3 outline-none focus:border-blue-500" placeholder="Your full name" />
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold mb-2">Username</label>
+                  <div className="flex items-center border border-slate-200 rounded-xl px-4 focus-within:border-blue-500">
+                    <span className="text-slate-400">@</span>
+                    <input value={profile.username || ''} onChange={e => setProfile({ ...profile, username: e.target.value.replace(/^@/, '') })} minLength={3} maxLength={24} pattern="[A-Za-z0-9_]{3,24}" className="w-full px-2 py-3 outline-none" placeholder="yourusername" />
                   </div>
-                )
-              })}
-            </div>
-          </section>
+                  <p className="text-xs text-slate-400 mt-1">3–24 letters, numbers or underscores. Usernames must be unique.</p>
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold mb-2">Email address</label>
+                  <input value={session.user.email || ''} readOnly className="w-full border border-slate-200 rounded-xl px-4 py-3 bg-slate-50 text-slate-500" />
+                  <p className="text-xs text-slate-400 mt-1">Your sign-in email is managed by your authentication provider.</p>
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold mb-2">Phone number</label>
+                  <input type="tel" value={profile.phone_number || ''} onChange={e => setProfile({ ...profile, phone_number: e.target.value })} maxLength={30} className="w-full border border-slate-200 rounded-xl px-4 py-3 outline-none focus:border-blue-500" placeholder="Add a phone number (optional)" />
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold mb-2">Country</label>
+                  <input value={profile.country} onChange={e => setProfile({ ...profile, country: e.target.value })} maxLength={80} className="w-full border border-slate-200 rounded-xl px-4 py-3 outline-none focus:border-blue-500" placeholder="Country" />
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold mb-2">City or location</label>
+                  <input value={profile.location || ''} onChange={e => setProfile({ ...profile, location: e.target.value })} maxLength={120} className="w-full border border-slate-200 rounded-xl px-4 py-3 outline-none focus:border-blue-500" placeholder="City or state (optional)" />
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold mb-2">About you</label>
+                  <textarea value={profile.bio || ''} onChange={e => setProfile({ ...profile, bio: e.target.value })} maxLength={300} rows={4} className="w-full border border-slate-200 rounded-xl px-4 py-3 outline-none focus:border-blue-500 resize-y" placeholder="Write a short introduction (optional)" />
+                  <p className="text-xs text-slate-400 mt-1">{(profile.bio || '').length}/300 characters</p>
+                </div>
 
-          <p className="text-center text-slate-400 text-xs mt-12">
-            HEELING is under development. Dashboard services will be activated
-            as each feature is built and tested.
-          </p>
-        </main>
+                {profileMessage && <div className="rounded-xl bg-green-50 text-green-700 p-3 text-sm">{profileMessage}</div>}
+                <button type="submit" disabled={saving || profileLoading} className="w-full sm:w-auto flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white rounded-xl px-6 py-3.5 font-semibold">
+                  {saving ? <Loader2 size={18} className="animate-spin" /> : <Save size={18} />}
+                  {saving ? 'Saving profile...' : 'Save changes'}
+                </button>
+              </form>
+            </section>
+          )}
+
+          <p className="text-center text-slate-400 text-xs mt-12">HEELING is under development. Do not enter sensitive medical information in this profile.</p>
+        </div>
       </div>
     )
   }
 
-  if (authMode !== null) {
-    return (
-      <Auth
-        key={authMode}
-        initialMode={authMode}
-      />
-    )
-  }
+  if (authMode !== null) return <Auth key={authMode} initialMode={authMode} />
 
   return (
     <div className="min-h-screen bg-white text-slate-900">
       <header className="flex items-center justify-between px-6 py-5 border-b border-slate-100">
-        <div className="flex items-center gap-2">
-          <div className="bg-blue-600 text-white p-2 rounded-xl">
-            <Activity size={24} />
-          </div>
-          <span className="text-2xl font-bold tracking-tight text-blue-700">
-            HEELING
-          </span>
-        </div>
-
+        <div className="flex items-center gap-2"><div className="bg-blue-600 text-white p-2 rounded-xl"><Activity size={24} /></div><span className="text-2xl font-bold tracking-tight text-blue-700">HEELING</span></div>
         <div className="flex gap-3">
-          <button
-            onClick={() => setAuthMode('signin')}
-            className="text-sm font-semibold text-slate-700"
-          >
-            Sign in
-          </button>
-          <button
-            onClick={() => setAuthMode('signup')}
-            className="bg-blue-600 text-white px-4 py-2 rounded-xl text-sm font-semibold"
-          >
-            Get started
-          </button>
+          <button onClick={() => setAuthMode('signin')} className="text-sm font-semibold text-slate-700">Sign in</button>
+          <button onClick={() => setAuthMode('signup')} className="bg-blue-600 text-white px-4 py-2 rounded-xl text-sm font-semibold">Get started</button>
         </div>
       </header>
-
       <main>
         <section className="px-6 py-24 text-center bg-gradient-to-b from-blue-50 to-white">
-          <div className="inline-flex items-center gap-2 bg-blue-100 text-blue-700 px-4 py-2 rounded-full text-sm font-medium mb-8">
-            <ShieldCheck size={16} />
-            Healthcare, Connected.
-          </div>
-
-          <h1 className="text-4xl md:text-6xl font-bold tracking-tight leading-tight max-w-4xl mx-auto">
-            Healthcare is better
-            <span className="block text-blue-600">
-              when we're connected.
-            </span>
-          </h1>
-
-          <p className="text-slate-600 text-lg max-w-2xl mx-auto mt-6 leading-relaxed">
-            Discover healthcare services, connect with professionals,
-            access trusted information and become part of a connected
-            healthcare community.
-          </p>
-
+          <div className="inline-flex items-center gap-2 bg-blue-100 text-blue-700 px-4 py-2 rounded-full text-sm font-medium mb-8"><ShieldCheck size={16} />Healthcare, Connected.</div>
+          <h1 className="text-4xl md:text-6xl font-bold tracking-tight leading-tight max-w-4xl mx-auto">Healthcare is better<span className="block text-blue-600">when we're connected.</span></h1>
+          <p className="text-slate-600 text-lg max-w-2xl mx-auto mt-6 leading-relaxed">Discover healthcare services, connect with professionals, access trusted information and become part of a connected healthcare community.</p>
           <div className="flex flex-col sm:flex-row justify-center gap-4 mt-10">
-            <button
-              onClick={() => setAuthMode('signup')}
-              className="bg-blue-600 hover:bg-blue-700 text-white px-8 py-4 rounded-xl font-semibold flex items-center justify-center gap-2"
-            >
-              Create your account
-              <ArrowRight size={18} />
-            </button>
-
-            <button
-              onClick={() => document.getElementById('ecosystem')?.scrollIntoView({ behavior: 'smooth' })}
-              className="border border-slate-300 hover:bg-slate-50 px-8 py-4 rounded-xl font-semibold"
-            >
-              Explore HEELING
-            </button>
+            <button onClick={() => setAuthMode('signup')} className="bg-blue-600 hover:bg-blue-700 text-white px-8 py-4 rounded-xl font-semibold flex items-center justify-center gap-2">Create your account<ArrowRight size={18} /></button>
+            <button onClick={() => document.getElementById('ecosystem')?.scrollIntoView({ behavior: 'smooth' })} className="border border-slate-300 hover:bg-slate-50 px-8 py-4 rounded-xl font-semibold">Explore HEELING</button>
           </div>
-
-          <p className="text-sm text-slate-400 mt-6">
-            Starting in Nigeria. Built for the world.
-          </p>
+          <p className="text-sm text-slate-400 mt-6">Starting in Nigeria. Built for the world.</p>
         </section>
-
         <section id="ecosystem" className="px-6 py-20 max-w-6xl mx-auto">
-          <div className="text-center mb-12">
-            <p className="text-blue-600 font-semibold text-sm uppercase tracking-widest">
-              One connected ecosystem
-            </p>
-            <h2 className="text-3xl md:text-4xl font-bold mt-3">
-              Everything healthcare, connected.
-            </h2>
-            <p className="text-slate-500 mt-4 max-w-2xl mx-auto">
-              Bringing people, professionals and healthcare organisations
-              together in one digital environment.
-            </p>
-          </div>
-
+          <div className="text-center mb-12"><p className="text-blue-600 font-semibold text-sm uppercase tracking-widest">One connected ecosystem</p><h2 className="text-3xl md:text-4xl font-bold mt-3">Everything healthcare, connected.</h2><p className="text-slate-500 mt-4 max-w-2xl mx-auto">Bringing people, professionals and healthcare organisations together in one digital environment.</p></div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {[
-              {
-                icon: Users,
-                title: 'Personal Healthcare',
-                text: 'A connected space for individuals and patients.'
-              },
-              {
-                icon: Stethoscope,
-                title: 'Professional Network',
-                text: 'Connect with verified healthcare professionals.'
-              },
-              {
-                icon: Building2,
-                title: 'Healthcare Organisations',
-                text: 'Bring hospitals, clinics and healthcare businesses together.'
-              },
-              {
-                icon: HeartPulse,
-                title: 'Healthcare Marketplace',
-                text: 'Discover healthcare products and services.'
-              },
-              {
-                icon: MessageCircle,
-                title: 'Communication',
-                text: 'Connect and communicate within the ecosystem.'
-              },
-              {
-                icon: ShieldCheck,
-                title: 'Trust & Verification',
-                text: 'Support a more trustworthy healthcare environment.'
-              }
-            ].map((item) => {
+              { icon: Users, title: 'Personal Healthcare', text: 'A connected space for individuals and patients.' },
+              { icon: Stethoscope, title: 'Professional Network', text: 'Connect with verified healthcare professionals.' },
+              { icon: Building2, title: 'Healthcare Organisations', text: 'Bring hospitals, clinics and healthcare businesses together.' },
+              { icon: HeartPulse, title: 'Healthcare Marketplace', text: 'Discover healthcare products and services.' },
+              { icon: MessageCircle, title: 'Communication', text: 'Connect and communicate within the ecosystem.' },
+              { icon: ShieldCheck, title: 'Trust & Verification', text: 'Support a more trustworthy healthcare environment.' }
+            ].map(item => {
               const Icon = item.icon
-
-              return (
-                <div
-                  key={item.title}
-                  className="border border-slate-200 rounded-2xl p-7 hover:shadow-lg transition-shadow"
-                >
-                  <div className="bg-blue-50 text-blue-600 w-12 h-12 rounded-xl flex items-center justify-center mb-5">
-                    <Icon size={24} />
-                  </div>
-                  <h3 className="font-bold text-lg mb-2">{item.title}</h3>
-                  <p className="text-slate-500 leading-relaxed">{item.text}</p>
-                </div>
-              )
+              return <div key={item.title} className="border border-slate-200 rounded-2xl p-7 hover:shadow-lg transition-shadow"><div className="bg-blue-50 text-blue-600 w-12 h-12 rounded-xl flex items-center justify-center mb-5"><Icon size={24} /></div><h3 className="font-bold text-lg mb-2">{item.title}</h3><p className="text-slate-500 leading-relaxed">{item.text}</p></div>
             })}
           </div>
         </section>
-
-        <footer className="bg-slate-950 text-white px-6 py-12 text-center">
-          <h2 className="text-2xl font-bold text-blue-400">HEELING</h2>
-          <p className="text-slate-400 mt-2">Healthcare, Connected.</p>
-          <p className="text-slate-500 text-sm mt-8">
-            © 2026 HEELING. All rights reserved.
-          </p>
-        </footer>
+        <footer className="bg-slate-950 text-white px-6 py-12 text-center"><h2 className="text-2xl font-bold text-blue-400">HEELING</h2><p className="text-slate-400 mt-2">Healthcare, Connected.</p><p className="text-slate-500 text-sm mt-8">© 2026 HEELING. All rights reserved.</p></footer>
       </main>
     </div>
   )
