@@ -6,7 +6,7 @@ import { supabase } from './lib/supabase'
 import {
   Activity, ArrowRight, ShieldCheck, HeartPulse, Stethoscope,
   Building2, Users, MessageCircle, LogOut, UserCircle2,
-  LayoutDashboard, Settings, Save, Loader2, BriefcaseBusiness, Plus, ChevronDown
+  LayoutDashboard, Settings, Save, Loader2, BriefcaseBusiness, Plus
 } from 'lucide-react'
 
 interface ManagedIdentity {
