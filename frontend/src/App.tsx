@@ -22,6 +22,8 @@ interface ManagedIdentity {
   country: string | null
   location: string | null
   image_path: string | null
+  is_public: boolean
+  published_at: string | null
 }
 
 interface Profile {
@@ -221,7 +223,7 @@ function App() {
       .update({ display_name: name })
       .eq('id', identity.id)
       .eq('owner_user_id', session?.user.id)
-      .select('id, owner_user_id, identity_type, display_name, status')
+      .select('id, owner_user_id, identity_type, display_name, status, description, contact_email, contact_phone, website, country, location, image_path, is_public, published_at')
       .single()
 
     if (error) {
@@ -231,6 +233,29 @@ function App() {
       setEditingIdentityId(null)
       setEditingIdentityName('')
       setIdentityMessage('Identity details updated.')
+    }
+    setIdentitySaving(false)
+  }
+
+  async function setIdentityVisibility(identity: ManagedIdentity, publish: boolean) {
+    if (!session?.user) return
+    if (publish && !identity.description?.trim()) {
+      setIdentityError('Add a short description before publishing this identity.')
+      return
+    }
+    setIdentitySaving(true)
+    setIdentityError('')
+    setIdentityMessage('')
+    const { data, error } = await supabase.from('managed_identities')
+      .update({ is_public: publish, published_at: publish ? new Date().toISOString() : null })
+      .eq('id', identity.id)
+      .eq('owner_user_id', session.user.id)
+      .select('id, owner_user_id, identity_type, display_name, status, description, contact_email, contact_phone, website, country, location, image_path, is_public, published_at')
+      .single()
+    if (error) setIdentityError(error.message)
+    else {
+      setIdentities(current => current.map(item => item.id === identity.id ? data as ManagedIdentity : item))
+      setIdentityMessage(publish ? 'Identity published. Only approved public profile fields are exposed.' : 'Identity is now private.')
     }
     setIdentitySaving(false)
   }
@@ -424,7 +449,7 @@ function App() {
                   <div key={identity.id} className="bg-white border border-slate-200 rounded-2xl p-5">
                     <div className="flex items-center justify-between gap-3">
                       <div className="bg-blue-50 text-blue-700 w-11 h-11 rounded-xl flex items-center justify-center"><BriefcaseBusiness size={21} /></div>
-                      <span className="text-xs font-semibold rounded-full bg-amber-50 text-amber-700 px-3 py-1">{identity.status.replace('_', ' ')}</span>
+                      <span className={`text-xs font-semibold rounded-full px-3 py-1 ${identity.is_public ? 'bg-green-50 text-green-700' : 'bg-slate-100 text-slate-600'}`}>{identity.is_public ? 'Public' : 'Private'}</span>
                     </div>
                     {editingIdentityId === identity.id ? (
                       <div className="mt-4 space-y-3">
@@ -531,6 +556,22 @@ function App() {
                     <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4">
                       <div className="flex items-center gap-2 text-amber-800 font-semibold text-sm"><ShieldCheck size={17} /> Verification not completed</div>
                       <p className="text-sm text-amber-800/90 mt-2">This identity is not verified or publicly published. Professional credentials and organisation details will require separate checks before verification can be granted.</p>
+                    </div>
+                    <div className="rounded-2xl border border-blue-100 bg-blue-50 p-5 space-y-3">
+                      <div className="flex items-center justify-between gap-3 flex-wrap">
+                        <div>
+                          <h2 className="font-bold text-lg">Publishing & visibility</h2>
+                          <p className="text-sm text-slate-600 mt-1">Current visibility: <strong>{selectedIdentity.is_public ? 'Public' : 'Private'}</strong></p>
+                        </div>
+                        <span className={`rounded-full px-3 py-1 text-xs font-semibold ${selectedIdentity.is_public ? 'bg-green-100 text-green-800' : 'bg-white text-slate-600'}`}>{selectedIdentity.is_public ? 'Published' : 'Draft / private'}</span>
+                      </div>
+                      <p className="text-sm text-slate-600">When public, the identity name, type, description, website and location can be shown in HEELING's public identity directory. Contact details and private images are not included.</p>
+                      <button type="button" disabled={identitySaving || (!selectedIdentity.is_public && !selectedIdentity.description?.trim())} onClick={() => setIdentityVisibility(selectedIdentity, !selectedIdentity.is_public)} className={`inline-flex items-center gap-2 rounded-xl px-5 py-3 font-semibold text-sm text-white disabled:opacity-50 ${selectedIdentity.is_public ? 'bg-slate-700 hover:bg-slate-800' : 'bg-blue-600 hover:bg-blue-700'}`}>
+                        {identitySaving ? <Loader2 size={16} className="animate-spin" /> : <ShieldCheck size={16} />}
+                        {selectedIdentity.is_public ? 'Make identity private' : 'Publish identity'}
+                      </button>
+                      {!selectedIdentity.is_public && !selectedIdentity.description?.trim() && <p className="text-xs text-slate-500">Add a description below before publishing.</p>}
+                      <p className="text-xs text-slate-500">Publishing does not verify credentials or approve a healthcare organisation. Professional verification remains separate.</p>
                     </div>
                     <form onSubmit={event => saveIdentityDetails(event, selectedIdentity)} className="space-y-4 border-t border-slate-100 pt-6">
                       <h2 className="font-bold text-lg">Identity profile details</h2>
