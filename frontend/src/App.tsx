@@ -76,7 +76,7 @@ function App() {
   const [saving, setSaving] = useState(false)
   const [profileError, setProfileError] = useState('')
   const [profileMessage, setProfileMessage] = useState('')
-  const [activeView, setActiveView] = useState<'home' | 'create-post' | 'overview' | 'profile' | 'identities' | 'identity-detail' | 'directory'>('home')
+  const [activeView, setActiveView] = useState<'home' | 'create-post' | 'overview' | 'profile' | 'identities' | 'identity-detail' | 'directory' | 'menu'>('home')
   const [identities, setIdentities] = useState<ManagedIdentity[]>([])
   const [identityName, setIdentityName] = useState('')
   const [identityType, setIdentityType] = useState<ManagedIdentity['identity_type']>('business')
@@ -101,7 +101,6 @@ function App() {
   const [postDraft, setPostDraft] = useState('')
   const [posting, setPosting] = useState(false)
   const [likingPostId, setLikingPostId] = useState<string | null>(null)
-  const [menuOpen, setMenuOpen] = useState(false)
 
   useEffect(() => {
     let mounted = true
@@ -512,34 +511,47 @@ function App() {
             </div>
           </nav>
 
-          {menuOpen && (
-            <div className="md:hidden fixed inset-x-3 bottom-20 z-40 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xl">
-              <div className="flex items-center justify-between mb-3">
-                <h2 className="font-bold text-slate-900">More HEELING sections</h2>
-                <button type="button" onClick={() => setMenuOpen(false)} aria-label="Close menu" className="rounded-lg p-2 text-slate-500 hover:bg-slate-100"><X size={18} /></button>
-              </div>
-              <p className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Your account</p>
-              <div className="grid grid-cols-2 gap-2">
-                <button onClick={() => { setActiveView('overview'); setMenuOpen(false) }} className="rounded-xl bg-slate-50 p-3 text-left text-sm font-semibold text-slate-700">Overview</button>
-                <button onClick={() => { setActiveView('identities'); setMenuOpen(false) }} className="rounded-xl bg-slate-50 p-3 text-left text-sm font-semibold text-slate-700">My identities</button>
-                <button onClick={() => { setActiveView('profile'); setMenuOpen(false) }} className="rounded-xl bg-slate-50 p-3 text-left text-sm font-semibold text-slate-700">Personal profile</button>
-              </div>
-              <p className="text-xs text-slate-400 mt-3">More sections will appear here as they are built.</p>
-            </div>
-          )}
-
           <nav className="md:hidden fixed inset-x-0 bottom-0 z-50 border-t border-slate-200 bg-white/95 backdrop-blur px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]" aria-label="Mobile navigation">
             <div className="mx-auto grid max-w-lg grid-cols-4 gap-1">
-              <button onClick={() => { setActiveView('home'); setMenuOpen(false) }} className={`flex flex-col items-center justify-center gap-1 rounded-xl py-2 text-xs font-semibold ${activeView === 'home' ? 'text-blue-700' : 'text-slate-500'}`}><Home size={20} />Home</button>
-              <button onClick={() => { setActiveView('directory'); setMenuOpen(false) }} className={`flex flex-col items-center justify-center gap-1 rounded-xl py-2 text-xs font-semibold ${activeView === 'directory' ? 'text-blue-700' : 'text-slate-500'}`}><Globe2 size={20} />Discover</button>
-              <button onClick={() => { setActiveView('create-post'); setMenuOpen(false) }} className={`flex flex-col items-center justify-center gap-1 rounded-xl py-2 text-xs font-semibold ${activeView === 'create-post' ? 'text-blue-700' : 'text-slate-500'}`}><Plus size={20} />Create</button>
-              <button onClick={() => setMenuOpen(!menuOpen)} aria-expanded={menuOpen} className={`flex flex-col items-center justify-center gap-1 rounded-xl py-2 text-xs font-semibold ${menuOpen || ['overview', 'identities', 'profile'].includes(activeView) ? 'text-blue-700' : 'text-slate-500'}`}><Menu size={20} />Menu</button>
+              <button onClick={() => setActiveView('home')} className={`flex flex-col items-center justify-center gap-1 rounded-xl py-2 text-xs font-semibold ${activeView === 'home' ? 'text-blue-700' : 'text-slate-500'}`}><Home size={20} />Home</button>
+              <button onClick={() => setActiveView('directory')} className={`flex flex-col items-center justify-center gap-1 rounded-xl py-2 text-xs font-semibold ${activeView === 'directory' ? 'text-blue-700' : 'text-slate-500'}`}><Globe2 size={20} />Discover</button>
+              <button onClick={() => setActiveView('create-post')} className={`flex flex-col items-center justify-center gap-1 rounded-xl py-2 text-xs font-semibold ${activeView === 'create-post' ? 'text-blue-700' : 'text-slate-500'}`}><Plus size={20} />Create</button>
+              <button onClick={() => setActiveView('menu')} className={`flex flex-col items-center justify-center gap-1 rounded-xl py-2 text-xs font-semibold ${activeView === 'menu' || ['overview', 'identities', 'profile'].includes(activeView) ? 'text-blue-700' : 'text-slate-500'}`}><Menu size={20} />Menu</button>
             </div>
           </nav>
 
           {profileError && <div className="mb-5 rounded-xl border border-red-100 bg-red-50 p-4 text-sm text-red-700">{profileError}</div>}
           {profileLoading && <div className="mb-5 flex items-center gap-2 text-sm text-slate-500"><Loader2 size={17} className="animate-spin" /> Loading your profile...</div>}
 
+
+          {activeView === 'menu' && (
+            <section className="max-w-3xl mx-auto space-y-6">
+              <div className="flex items-center gap-3">
+                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 text-blue-700"><Menu size={25} /></div>
+                <div><p className="text-sm font-semibold text-blue-700">HEELING NAVIGATION</p><h1 className="text-3xl font-bold">Menu</h1><p className="mt-1 text-sm text-slate-500">Explore your account and the HEELING community.</p></div>
+              </div>
+              <div className="rounded-2xl border border-slate-200 bg-white p-5">
+                <h2 className="mb-3 text-xs font-bold uppercase tracking-wider text-slate-400">Your account</h2>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <button onClick={() => setActiveView('overview')} className="flex items-center gap-3 rounded-xl bg-slate-50 p-4 text-left font-semibold hover:bg-blue-50"><LayoutDashboard className="text-blue-600" />Overview</button>
+                  <button onClick={() => setActiveView('profile')} className="flex items-center gap-3 rounded-xl bg-slate-50 p-4 text-left font-semibold hover:bg-blue-50"><UserCircle2 className="text-blue-600" />Personal profile</button>
+                  <button onClick={() => setActiveView('identities')} className="flex items-center gap-3 rounded-xl bg-slate-50 p-4 text-left font-semibold hover:bg-blue-50"><BriefcaseBusiness className="text-blue-600" />My identities</button>
+                </div>
+              </div>
+              <div className="rounded-2xl border border-slate-200 bg-white p-5">
+                <h2 className="mb-3 text-xs font-bold uppercase tracking-wider text-slate-400">Community</h2>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <button onClick={() => setActiveView('home')} className="flex items-center gap-3 rounded-xl bg-slate-50 p-4 text-left font-semibold hover:bg-blue-50"><Home className="text-blue-600" />Home feed</button>
+                  <button onClick={() => setActiveView('create-post')} className="flex items-center gap-3 rounded-xl bg-slate-50 p-4 text-left font-semibold hover:bg-blue-50"><Plus className="text-blue-600" />Create post</button>
+                  <button onClick={() => setActiveView('directory')} className="flex items-center gap-3 rounded-xl bg-slate-50 p-4 text-left font-semibold hover:bg-blue-50"><Globe2 className="text-blue-600" />Public directory</button>
+                </div>
+              </div>
+              <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-5">
+                <h2 className="text-sm font-bold">More healthcare services</h2>
+                <p className="mt-1 text-sm text-slate-500">Healthcare marketplace, appointments, messaging, health wallet and other services will be added here as each feature is built.</p>
+              </div>
+            </section>
+          )}
 
           {activeView === 'home' && (
             <section className="max-w-3xl mx-auto space-y-6">
