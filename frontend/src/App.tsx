@@ -43,7 +43,7 @@ interface FeedPost {
   content: string
   created_at: string
   author: { full_name: string; username: string | null } | null
-  post_likes: { count: number }[]
+  feed_post_likes: { count: number }[]
   likedByMe?: boolean
 }
 
@@ -208,7 +208,7 @@ function App() {
       setFeedLoading(true)
       setFeedError('')
       const { data, error } = await supabase.from('feed_posts')
-        .select('id, author_id, content, created_at, author:profiles!feed_posts_author_id_fkey(full_name, username), post_likes(count)')
+        .select('id, author_id, content, created_at, author:profiles!feed_posts_author_id_fkey(full_name, username), feed_post_likes(count)')
         .eq('visibility', 'public').order('created_at', { ascending: false }).limit(50)
       if (!mounted) return
       if (error) setFeedError(error.message)
@@ -235,7 +235,7 @@ function App() {
     else {
       setPostDraft('')
       const { data, error: refreshError } = await supabase.from('feed_posts')
-        .select('id, author_id, content, created_at, author:profiles!feed_posts_author_id_fkey(full_name, username), post_likes(count)')
+        .select('id, author_id, content, created_at, author:profiles!feed_posts_author_id_fkey(full_name, username), feed_post_likes(count)')
         .eq('visibility', 'public').order('created_at', { ascending: false }).limit(50)
       if (refreshError) setFeedError(refreshError.message)
       else setFeedPosts((data || []).map((post: any) => ({ ...post, likedByMe: false })) as FeedPost[])
@@ -251,7 +251,7 @@ function App() {
       ? await supabase.from('feed_post_likes').delete().eq('post_id', post.id).eq('user_id', session.user.id)
       : await supabase.from('feed_post_likes').insert({ post_id: post.id, user_id: session.user.id })
     if (error) setFeedError(error.message)
-    else setFeedPosts(current => current.map(item => item.id === post.id ? { ...item, likedByMe: !post.likedByMe, post_likes: [{ count: Math.max(0, (item.post_likes?.[0]?.count || 0) + (post.likedByMe ? -1 : 1)) }] } : item))
+    else setFeedPosts(current => current.map(item => item.id === post.id ? { ...item, likedByMe: !post.likedByMe, post_likes: [{ count: Math.max(0, (item.feed_post_likes?.[0]?.count || 0) + (post.likedByMe ? -1 : 1)) }] } : item))
     setLikingPostId(null)
   }
 
@@ -524,7 +524,7 @@ function App() {
                 <p className="text-xs text-slate-400">Keep posts respectful. Do not share private medical records or sensitive personal information.</p>
               </form>
               {feedError && <div className="rounded-xl border border-red-100 bg-red-50 p-4 text-sm text-red-700">{feedError}</div>}
-              {feedLoading ? <div className="flex items-center gap-2 text-slate-500"><Loader2 size={18} className="animate-spin" /> Loading community updates...</div> : feedPosts.length ? <div className="space-y-4">{feedPosts.map(post => <article key={post.id} className="rounded-2xl border border-slate-200 bg-white p-5"><div className="flex items-start justify-between gap-3"><div><h2 className="font-bold">{post.author?.full_name || 'HEELING member'}</h2>{post.author?.username && <p className="text-xs text-slate-500">@{post.author.username}</p>}</div><span className="inline-flex items-center gap-1 text-xs text-slate-400"><Clock3 size={13} />{new Date(post.created_at).toLocaleString()}</span></div><p className="mt-4 whitespace-pre-wrap break-words leading-relaxed text-slate-700">{post.content}</p><div className="mt-5 border-t border-slate-100 pt-3"><button type="button" disabled={likingPostId === post.id} onClick={() => togglePostLike(post)} className={'inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold ' + (post.likedByMe ? 'bg-blue-50 text-blue-700' : 'text-slate-500 hover:bg-slate-50')}><Heart size={17} fill={post.likedByMe ? 'currentColor' : 'none'} />{post.likedByMe ? 'Liked' : 'Like'} · {post.post_likes?.[0]?.count || 0}</button></div></article>)}</div> : <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center"><MessageCircle size={32} className="mx-auto text-slate-300" /><h2 className="mt-3 font-bold">Your feed is ready for its first post</h2><p className="mt-2 text-sm text-slate-500">When members publish public updates, they will appear here.</p></div>}
+              {feedLoading ? <div className="flex items-center gap-2 text-slate-500"><Loader2 size={18} className="animate-spin" /> Loading community updates...</div> : feedPosts.length ? <div className="space-y-4">{feedPosts.map(post => <article key={post.id} className="rounded-2xl border border-slate-200 bg-white p-5"><div className="flex items-start justify-between gap-3"><div><h2 className="font-bold">{post.author?.full_name || 'HEELING member'}</h2>{post.author?.username && <p className="text-xs text-slate-500">@{post.author.username}</p>}</div><span className="inline-flex items-center gap-1 text-xs text-slate-400"><Clock3 size={13} />{new Date(post.created_at).toLocaleString()}</span></div><p className="mt-4 whitespace-pre-wrap break-words leading-relaxed text-slate-700">{post.content}</p><div className="mt-5 border-t border-slate-100 pt-3"><button type="button" disabled={likingPostId === post.id} onClick={() => togglePostLike(post)} className={'inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold ' + (post.likedByMe ? 'bg-blue-50 text-blue-700' : 'text-slate-500 hover:bg-slate-50')}><Heart size={17} fill={post.likedByMe ? 'currentColor' : 'none'} />{post.likedByMe ? 'Liked' : 'Like'} · {post.feed_post_likes?.[0]?.count || 0}</button></div></article>)}</div> : <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center"><MessageCircle size={32} className="mx-auto text-slate-300" /><h2 className="mt-3 font-bold">Your feed is ready for its first post</h2><p className="mt-2 text-sm text-slate-500">When members publish public updates, they will appear here.</p></div>}
             </section>
           )}
 
