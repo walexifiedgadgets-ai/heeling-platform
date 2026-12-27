@@ -251,7 +251,7 @@ function App() {
       ? await supabase.from('feed_post_likes').delete().eq('post_id', post.id).eq('user_id', session.user.id)
       : await supabase.from('feed_post_likes').insert({ post_id: post.id, user_id: session.user.id })
     if (error) setFeedError(error.message)
-    else setFeedPosts(current => current.map(item => item.id === post.id ? { ...item, likedByMe: !post.likedByMe, post_likes: [{ count: Math.max(0, (item.feed_post_likes?.[0]?.count || 0) + (post.likedByMe ? -1 : 1)) }] } : item))
+    else setFeedPosts(current => current.map(item => item.id === post.id ? { ...item, likedByMe: !post.likedByMe, feed_post_likes: [{ count: Math.max(0, (item.feed_post_likes?.[0]?.count || 0) + (post.likedByMe ? -1 : 1)) }] } : item))
     setLikingPostId(null)
   }
 
