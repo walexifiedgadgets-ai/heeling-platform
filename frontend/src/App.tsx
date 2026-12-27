@@ -15,6 +15,13 @@ interface ManagedIdentity {
   identity_type: 'personal' | 'professional' | 'business' | 'organisation' | 'seller'
   display_name: string
   status: 'active' | 'draft' | 'pending_verification'
+  description: string | null
+  contact_email: string | null
+  contact_phone: string | null
+  website: string | null
+  country: string | null
+  location: string | null
+  image_path: string | null
 }
 
 interface Profile {
@@ -56,6 +63,9 @@ function App() {
   const [editingIdentityId, setEditingIdentityId] = useState<string | null>(null)
   const [editingIdentityName, setEditingIdentityName] = useState('')
   const [identitySaving, setIdentitySaving] = useState(false)
+  const [identityDetails, setIdentityDetails] = useState({ description: '', contact_email: '', contact_phone: '', website: '', country: 'Nigeria', location: '' })
+  const [identityImageUrl, setIdentityImageUrl] = useState('')
+  const [identityImageUploading, setIdentityImageUploading] = useState(false)
   const [selectedIdentityId, setSelectedIdentityId] = useState<string | null>(null)
 
   useEffect(() => {
@@ -139,7 +149,7 @@ function App() {
     async function loadIdentities() {
       const { data, error } = await supabase
         .from('managed_identities')
-        .select('id, owner_user_id, identity_type, display_name, status')
+        .select('id, owner_user_id, identity_type, display_name, status, description, contact_email, contact_phone, website, country, location, image_path')
         .order('created_at', { ascending: true })
 
       if (!mounted) return
@@ -176,7 +186,7 @@ function App() {
         display_name: name,
         status: 'draft'
       })
-      .select('id, owner_user_id, identity_type, display_name, status')
+      .select('id, owner_user_id, identity_type, display_name, status, description, contact_email, contact_phone, website, country, location, image_path')
       .single()
 
     if (error) {
@@ -223,6 +233,54 @@ function App() {
       setIdentityMessage('Identity details updated.')
     }
     setIdentitySaving(false)
+  }
+
+  async function saveIdentityDetails(event: FormEvent<HTMLFormElement>, identity: ManagedIdentity) {
+    event.preventDefault()
+    setIdentitySaving(true)
+    setIdentityError('')
+    setIdentityMessage('')
+    const payload = {
+      description: identityDetails.description.trim() || null,
+      contact_email: identityDetails.contact_email.trim() || null,
+      contact_phone: identityDetails.contact_phone.trim() || null,
+      website: identityDetails.website.trim() || null,
+      country: identityDetails.country.trim() || null,
+      location: identityDetails.location.trim() || null
+    }
+    const { data, error } = await supabase.from('managed_identities').update(payload)
+      .eq('id', identity.id).eq('owner_user_id', session?.user.id)
+      .select('id, owner_user_id, identity_type, display_name, status, description, contact_email, contact_phone, website, country, location, image_path').single()
+    if (error) setIdentityError(error.message)
+    else {
+      setIdentities(current => current.map(item => item.id === identity.id ? data as ManagedIdentity : item))
+      setIdentityMessage('Identity profile details saved.')
+    }
+    setIdentitySaving(false)
+  }
+
+  async function uploadIdentityImage(file: File, identity: ManagedIdentity) {
+    if (!session?.user) return
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) { setIdentityError('Choose a JPG, PNG or WebP image.'); return }
+    if (file.size > 5 * 1024 * 1024) { setIdentityError('Image must be 5 MB or smaller.'); return }
+    setIdentityImageUploading(true)
+    setIdentityError('')
+    setIdentityMessage('')
+    const extension = file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg'
+    const path = `${session.user.id}/${identity.id}/profile-${Date.now()}.${extension}`
+    const { error: uploadError } = await supabase.storage.from('identity-assets').upload(path, file, { contentType: file.type })
+    if (uploadError) { setIdentityError(uploadError.message); setIdentityImageUploading(false); return }
+    const { data, error } = await supabase.from('managed_identities').update({ image_path: path })
+      .eq('id', identity.id).eq('owner_user_id', session.user.id)
+      .select('id, owner_user_id, identity_type, display_name, status, description, contact_email, contact_phone, website, country, location, image_path').single()
+    if (error) setIdentityError(error.message)
+    else {
+      setIdentities(current => current.map(item => item.id === identity.id ? data as ManagedIdentity : item))
+      const signed = await supabase.storage.from('identity-assets').createSignedUrl(path, 3600)
+      setIdentityImageUrl(signed.data?.signedUrl || '')
+      setIdentityMessage('Identity image uploaded successfully.')
+    }
+    setIdentityImageUploading(false)
   }
 
   async function saveProfile(event: FormEvent<HTMLFormElement>) {
@@ -392,7 +450,7 @@ function App() {
                         <h2 className="font-bold text-lg mt-4">{identity.display_name}</h2>
                         <p className="text-sm text-slate-500 mt-1 capitalize">{identity.identity_type} identity</p>
                         <div className="mt-4 flex flex-wrap items-center gap-4">
-                          <button type="button" onClick={() => { setSelectedIdentityId(identity.id); setActiveView('identity-detail') }} className="inline-flex items-center gap-2 text-sm font-semibold text-blue-700 hover:text-blue-800">
+                          <button type="button" onClick={async () => { setSelectedIdentityId(identity.id); setIdentityDetails({ description: identity.description || '', contact_email: identity.contact_email || '', contact_phone: identity.contact_phone || '', website: identity.website || '', country: identity.country || 'Nigeria', location: identity.location || '' }); setIdentityImageUrl(''); if (identity.image_path) { const signed = await supabase.storage.from('identity-assets').createSignedUrl(identity.image_path, 3600); setIdentityImageUrl(signed.data?.signedUrl || '') }; setActiveView('identity-detail') }} className="inline-flex items-center gap-2 text-sm font-semibold text-blue-700 hover:text-blue-800">
                             View identity <ArrowRight size={15} />
                           </button>
                           <button type="button" onClick={() => beginEditIdentity(identity)} className="inline-flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-blue-800">
@@ -474,9 +532,26 @@ function App() {
                       <div className="flex items-center gap-2 text-amber-800 font-semibold text-sm"><ShieldCheck size={17} /> Verification not completed</div>
                       <p className="text-sm text-amber-800/90 mt-2">This identity is not verified or publicly published. Professional credentials and organisation details will require separate checks before verification can be granted.</p>
                     </div>
-                    <button type="button" onClick={() => { setActiveView('identities'); beginEditIdentity(selectedIdentity) }} className="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl px-5 py-3 font-semibold text-sm">
-                      <Pencil size={16} /> Edit identity name
-                    </button>
+                    <form onSubmit={event => saveIdentityDetails(event, selectedIdentity)} className="space-y-4 border-t border-slate-100 pt-6">
+                      <h2 className="font-bold text-lg">Identity profile details</h2>
+                      <div><label className="block text-sm font-semibold mb-2">Description / biography</label><textarea value={identityDetails.description} onChange={event => setIdentityDetails({ ...identityDetails, description: event.target.value })} maxLength={600} rows={4} className="w-full border border-slate-200 rounded-xl px-4 py-3" placeholder="Introduce this person, business or organisation." /></div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div><label className="block text-sm font-semibold mb-2">Contact email</label><input type="email" value={identityDetails.contact_email} onChange={event => setIdentityDetails({ ...identityDetails, contact_email: event.target.value })} maxLength={254} className="w-full border border-slate-200 rounded-xl px-4 py-3" /></div>
+                        <div><label className="block text-sm font-semibold mb-2">Contact phone</label><input type="tel" value={identityDetails.contact_phone} onChange={event => setIdentityDetails({ ...identityDetails, contact_phone: event.target.value })} maxLength={30} className="w-full border border-slate-200 rounded-xl px-4 py-3" /></div>
+                        <div><label className="block text-sm font-semibold mb-2">Website</label><input type="url" value={identityDetails.website} onChange={event => setIdentityDetails({ ...identityDetails, website: event.target.value })} maxLength={255} placeholder="https://" className="w-full border border-slate-200 rounded-xl px-4 py-3" /></div>
+                        <div><label className="block text-sm font-semibold mb-2">Country</label><input value={identityDetails.country} onChange={event => setIdentityDetails({ ...identityDetails, country: event.target.value })} maxLength={80} className="w-full border border-slate-200 rounded-xl px-4 py-3" /></div>
+                        <div className="sm:col-span-2"><label className="block text-sm font-semibold mb-2">City or location</label><input value={identityDetails.location} onChange={event => setIdentityDetails({ ...identityDetails, location: event.target.value })} maxLength={120} className="w-full border border-slate-200 rounded-xl px-4 py-3" /></div>
+                      </div>
+                      <button type="submit" disabled={identitySaving} className="inline-flex items-center gap-2 bg-blue-600 text-white rounded-xl px-5 py-3 font-semibold text-sm disabled:opacity-60">{identitySaving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />} Save profile details</button>
+                    </form>
+                    <div className="border-t border-slate-100 pt-6 space-y-3">
+                      <h2 className="font-bold text-lg">Profile image or organisation logo</h2>
+                      {identityImageUrl && <img src={identityImageUrl} alt="Identity profile" className="w-24 h-24 rounded-2xl object-cover border border-slate-200" />}
+                      <input type="file" accept="image/jpeg,image/png,image/webp" disabled={identityImageUploading} onChange={event => { const file = event.target.files?.[0]; if (file) uploadIdentityImage(file, selectedIdentity); event.currentTarget.value = '' }} className="block w-full text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-blue-50 file:px-4 file:py-2 file:font-semibold file:text-blue-700" />
+                      <p className="text-xs text-slate-400">JPG, PNG or WebP. Maximum 5 MB. Stored privately and visible only to the signed-in account in this development phase.</p>
+                      {identityImageUploading && <p className="text-sm text-blue-700">Uploading image...</p>}
+                    </div>
+                    <button type="button" onClick={() => { setActiveView('identities'); beginEditIdentity(selectedIdentity) }} className="inline-flex items-center gap-2 border border-slate-200 text-slate-700 rounded-xl px-5 py-3 font-semibold text-sm"><Pencil size={16} /> Edit identity name</button>
                   </div>
                 </div>
               </section>
