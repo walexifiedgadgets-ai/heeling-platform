@@ -51,6 +51,7 @@ interface FeedPost {
 interface FeedComment {
   id: string
   post_id: string
+  parent_comment_id: string | null
   author_id: string
   content: string
   created_at: string
@@ -116,6 +117,8 @@ function App() {
   const [commentsOpenPostId, setCommentsOpenPostId] = useState<string | null>(null)
   const [commentsLoadingPostId, setCommentsLoadingPostId] = useState<string | null>(null)
   const [commentSubmittingPostId, setCommentSubmittingPostId] = useState<string | null>(null)
+  const [replyingToCommentId, setReplyingToCommentId] = useState<string | null>(null)
+  const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({})
 
   useEffect(() => {
     let mounted = true
@@ -275,7 +278,7 @@ function App() {
     setCommentsOpenPostId(postId)
     setCommentsLoadingPostId(postId)
     const { data, error } = await supabase.from('feed_post_comments')
-      .select('id, post_id, author_id, content, created_at, author:profiles!feed_post_comments_author_id_fkey(full_name, username)')
+      .select('id, post_id, parent_comment_id, author_id, content, created_at, author:profiles!feed_post_comments_author_id_fkey(full_name, username)')
       .eq('post_id', postId)
       .order('created_at', { ascending: true })
     if (error) setFeedError(error.message)
@@ -298,6 +301,31 @@ function App() {
     if (error) setFeedError(error.message)
     else {
       setCommentDrafts(current => ({ ...current, [postId]: '' }))
+      await loadPostComments(postId)
+      setFeedPosts(current => current.map(post => post.id === postId
+        ? { ...post, feed_post_comments: [{ count: (post.feed_post_comments?.[0]?.count || 0) + 1 }] }
+        : post))
+    }
+    setCommentSubmittingPostId(null)
+  }
+
+  async function submitCommentReply(event: FormEvent<HTMLFormElement>, postId: string, parentCommentId: string) {
+    event.preventDefault()
+    if (!session?.user) return
+    const content = (replyDrafts[parentCommentId] || '').trim()
+    if (!content || commentSubmittingPostId) return
+    setCommentSubmittingPostId(postId)
+    setFeedError('')
+    const { error } = await supabase.from('feed_post_comments').insert({
+      post_id: postId,
+      parent_comment_id: parentCommentId,
+      author_id: session.user.id,
+      content
+    })
+    if (error) setFeedError(error.message)
+    else {
+      setReplyDrafts(current => ({ ...current, [parentCommentId]: '' }))
+      setReplyingToCommentId(null)
       await loadPostComments(postId)
       setFeedPosts(current => current.map(post => post.id === postId
         ? { ...post, feed_post_comments: [{ count: (post.feed_post_comments?.[0]?.count || 0) + 1 }] }
@@ -607,7 +635,7 @@ function App() {
             <section className="max-w-3xl mx-auto space-y-6">
               <div className="flex items-center justify-between gap-3 flex-wrap"><div><p className="text-sm font-semibold text-blue-700">HEELING COMMUNITY</p><h1 className="text-3xl font-bold mt-1">Your Home Feed</h1><p className="text-slate-500 mt-2">See updates and conversations shared by the HEELING community.</p></div><button type="button" onClick={() => setActiveView('create-post')} className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white"><Plus size={17} /> Create post</button></div>
               {feedError && <div className="rounded-xl border border-red-100 bg-red-50 p-4 text-sm text-red-700">{feedError}</div>}
-              {feedLoading ? <div className="flex items-center gap-2 text-slate-500"><Loader2 size={18} className="animate-spin" /> Loading community updates...</div> : feedPosts.length ? <div className="space-y-4">{feedPosts.map(post => <article key={post.id} className="rounded-2xl border border-slate-200 bg-white p-5"><div className="flex items-start justify-between gap-3"><div><h2 className="font-bold">{post.author?.full_name || 'HEELING member'}</h2>{post.author?.username && <p className="text-xs text-slate-500">@{post.author.username}</p>}</div><span className="inline-flex items-center gap-1 text-xs text-slate-400"><Clock3 size={13} />{new Date(post.created_at).toLocaleString()}</span></div><p className="mt-4 whitespace-pre-wrap break-words leading-relaxed text-slate-700">{post.content}</p><div className="mt-5 border-t border-slate-100 pt-3 flex flex-wrap gap-2"><button type="button" disabled={likingPostId === post.id} onClick={() => togglePostLike(post)} className={'inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold ' + (post.likedByMe ? 'bg-blue-50 text-blue-700' : 'text-slate-500 hover:bg-slate-50')}><Heart size={17} fill={post.likedByMe ? 'currentColor' : 'none'} />{post.likedByMe ? 'Liked' : 'Like'} · {post.feed_post_likes?.[0]?.count || 0}</button><button type="button" onClick={() => commentsOpenPostId === post.id ? setCommentsOpenPostId(null) : loadPostComments(post.id)} className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-slate-500 hover:bg-slate-50"><MessageCircle size={17} />Comments · {post.feed_post_comments?.[0]?.count || 0}</button></div>{commentsOpenPostId === post.id && <div className="mt-3 border-t border-slate-100 pt-4 space-y-3"><h3 className="text-sm font-bold">Comments</h3>{commentsLoadingPostId === post.id ? <p className="text-sm text-slate-400">Loading comments...</p> : (commentsByPost[post.id] || []).length ? <div className="space-y-3">{commentsByPost[post.id].map(comment => <div key={comment.id} className="rounded-xl bg-slate-50 p-3"><div className="flex items-center gap-2"><span className="text-sm font-semibold">{comment.author?.full_name || 'HEELING member'}</span>{comment.author?.username && <span className="text-xs text-slate-400">@{comment.author.username}</span>}</div><p className="mt-1 whitespace-pre-wrap break-words text-sm text-slate-700">{comment.content}</p><p className="mt-1 text-[11px] text-slate-400">{new Date(comment.created_at).toLocaleString()}</p></div>)}</div> : <p className="text-sm text-slate-400">No comments yet. Start the conversation.</p>}<form onSubmit={event => submitPostComment(event, post.id)} className="flex gap-2"><input value={commentDrafts[post.id] || ''} onChange={event => setCommentDrafts(current => ({ ...current, [post.id]: event.target.value }))} maxLength={1000} placeholder="Write a comment..." className="min-w-0 flex-1 rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-blue-500" /><button type="submit" disabled={commentSubmittingPostId === post.id || !(commentDrafts[post.id] || '').trim()} className="rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{commentSubmittingPostId === post.id ? 'Sending...' : 'Comment'}</button></form></div>}</article>)}</div> : <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center"><MessageCircle size={32} className="mx-auto text-slate-300" /><h2 className="mt-3 font-bold">Your feed is ready for its first post</h2><p className="mt-2 text-sm text-slate-500">When members publish public updates, they will appear here.</p></div>}
+              {feedLoading ? <div className="flex items-center gap-2 text-slate-500"><Loader2 size={18} className="animate-spin" /> Loading community updates...</div> : feedPosts.length ? <div className="space-y-4">{feedPosts.map(post => <article key={post.id} className="rounded-2xl border border-slate-200 bg-white p-5"><div className="flex items-start justify-between gap-3"><div><h2 className="font-bold">{post.author?.full_name || 'HEELING member'}</h2>{post.author?.username && <p className="text-xs text-slate-500">@{post.author.username}</p>}</div><span className="inline-flex items-center gap-1 text-xs text-slate-400"><Clock3 size={13} />{new Date(post.created_at).toLocaleString()}</span></div><p className="mt-4 whitespace-pre-wrap break-words leading-relaxed text-slate-700">{post.content}</p><div className="mt-5 border-t border-slate-100 pt-3 flex flex-wrap gap-2"><button type="button" disabled={likingPostId === post.id} onClick={() => togglePostLike(post)} className={'inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold ' + (post.likedByMe ? 'bg-blue-50 text-blue-700' : 'text-slate-500 hover:bg-slate-50')}><Heart size={17} fill={post.likedByMe ? 'currentColor' : 'none'} />{post.likedByMe ? 'Liked' : 'Like'} · {post.feed_post_likes?.[0]?.count || 0}</button><button type="button" onClick={() => commentsOpenPostId === post.id ? setCommentsOpenPostId(null) : loadPostComments(post.id)} className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-slate-500 hover:bg-slate-50"><MessageCircle size={17} />Comments · {post.feed_post_comments?.[0]?.count || 0}</button></div>{commentsOpenPostId === post.id && <div className="mt-3 border-t border-slate-100 pt-4 space-y-3"><h3 className="text-sm font-bold">Comments</h3>{commentsLoadingPostId === post.id ? <p className="text-sm text-slate-400">Loading comments...</p> : (commentsByPost[post.id] || []).length ? <div className="space-y-3">{commentsByPost[post.id].filter(comment => !comment.parent_comment_id).map(comment => <div key={comment.id} className="rounded-xl bg-slate-50 p-3"><div className="flex items-center gap-2"><span className="text-sm font-semibold">{comment.author?.full_name || 'HEELING member'}</span>{comment.author?.username && <span className="text-xs text-slate-400">@{comment.author.username}</span>}</div><p className="mt-1 whitespace-pre-wrap break-words text-sm text-slate-700">{comment.content}</p><p className="mt-1 text-[11px] text-slate-400">{new Date(comment.created_at).toLocaleString()}</p><button type="button" onClick={() => setReplyingToCommentId(replyingToCommentId === comment.id ? null : comment.id)} className="mt-2 text-xs font-semibold text-blue-700">Reply</button>{replyingToCommentId === comment.id && <form onSubmit={event => submitCommentReply(event, post.id, comment.id)} className="mt-2 flex gap-2"><input value={replyDrafts[comment.id] || ''} onChange={event => setReplyDrafts(current => ({ ...current, [comment.id]: event.target.value }))} maxLength={1000} placeholder="Write a reply..." className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500" /><button type="submit" disabled={commentSubmittingPostId === post.id || !(replyDrafts[comment.id] || '').trim()} className="rounded-xl bg-blue-600 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50">{commentSubmittingPostId === post.id ? 'Sending...' : 'Reply'}</button></form>}{commentsByPost[post.id].filter(reply => reply.parent_comment_id === comment.id).map(reply => <div key={reply.id} className="ml-5 mt-3 rounded-xl border-l-2 border-blue-200 bg-white p-3"><div className="flex items-center gap-2"><span className="text-sm font-semibold">{reply.author?.full_name || 'HEELING member'}</span>{reply.author?.username && <span className="text-xs text-slate-400">@{reply.author.username}</span>}</div><p className="mt-1 whitespace-pre-wrap break-words text-sm text-slate-700">{reply.content}</p><p className="mt-1 text-[11px] text-slate-400">{new Date(reply.created_at).toLocaleString()}</p></div>)}</div>)} : <p className="text-sm text-slate-400">No comments yet. Start the conversation.</p>}<form onSubmit={event => submitPostComment(event, post.id)} className="flex gap-2"><input value={commentDrafts[post.id] || ''} onChange={event => setCommentDrafts(current => ({ ...current, [post.id]: event.target.value }))} maxLength={1000} placeholder="Write a comment..." className="min-w-0 flex-1 rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-blue-500" /><button type="submit" disabled={commentSubmittingPostId === post.id || !(commentDrafts[post.id] || '').trim()} className="rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{commentSubmittingPostId === post.id ? 'Sending...' : 'Comment'}</button></form></div>}</article>)}</div> : <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center"><MessageCircle size={32} className="mx-auto text-slate-300" /><h2 className="mt-3 font-bold">Your feed is ready for its first post</h2><p className="mt-2 text-sm text-slate-500">When members publish public updates, they will appear here.</p></div>}
             </section>
           )}
 
