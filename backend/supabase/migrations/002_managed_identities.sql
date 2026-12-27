@@ -42,3 +42,29 @@ where not exists (
   select 1 from public.managed_identities mi
   where mi.owner_user_id = p.id and mi.identity_type = 'personal'
 );
+
+
+-- Automatically create a personal identity whenever a profile row is created.
+create or replace function public.create_personal_managed_identity()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  insert into public.managed_identities (owner_user_id, identity_type, display_name, status)
+  values (
+    new.id,
+    'personal',
+    coalesce(nullif(trim(new.full_name), ''), 'Personal profile'),
+    'active'
+  )
+  on conflict do nothing;
+  return new;
+end;
+$$;
+
+drop trigger if exists on_profile_created_managed_identity on public.profiles;
+create trigger on_profile_created_managed_identity
+after insert on public.profiles
+for each row execute function public.create_personal_managed_identity();
