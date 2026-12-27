@@ -202,6 +202,7 @@ function App() {
 
   useEffect(() => {
     if (!session?.user || activeView !== 'home') return
+    const userId = session.user.id
     let mounted = true
     async function loadFeed() {
       setFeedLoading(true)
@@ -213,7 +214,7 @@ function App() {
       if (error) setFeedError(error.message)
       else {
         const posts = (data || []) as unknown as FeedPost[]
-        const { data: myLikes, error: likesError } = await supabase.from('feed_post_likes').select('post_id').eq('user_id', session.user.id)
+        const { data: myLikes, error: likesError } = await supabase.from('feed_post_likes').select('post_id').eq('user_id', userId)
         if (likesError) setFeedError(likesError.message)
         const liked = new Set((myLikes || []).map((item: { post_id: string }) => item.post_id))
         setFeedPosts(posts.map(post => ({ ...post, likedByMe: liked.has(post.id) })))
