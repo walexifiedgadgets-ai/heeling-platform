@@ -6,7 +6,7 @@ import { supabase } from './lib/supabase'
 import {
   Activity, ArrowRight, ShieldCheck, HeartPulse, Stethoscope,
   Building2, Users, MessageCircle, LogOut, UserCircle2,
-  LayoutDashboard, Settings, Save, Loader2, BriefcaseBusiness, Plus, Pencil, X
+  LayoutDashboard, Settings, Save, Loader2, BriefcaseBusiness, Plus, Pencil, X, ArrowLeft
 } from 'lucide-react'
 
 interface ManagedIdentity {
@@ -46,7 +46,7 @@ function App() {
   const [saving, setSaving] = useState(false)
   const [profileError, setProfileError] = useState('')
   const [profileMessage, setProfileMessage] = useState('')
-  const [activeView, setActiveView] = useState<'overview' | 'profile' | 'identities'>('overview')
+  const [activeView, setActiveView] = useState<'overview' | 'profile' | 'identities' | 'identity-detail'>('overview')
   const [identities, setIdentities] = useState<ManagedIdentity[]>([])
   const [identityName, setIdentityName] = useState('')
   const [identityType, setIdentityType] = useState<ManagedIdentity['identity_type']>('business')
@@ -56,6 +56,7 @@ function App() {
   const [editingIdentityId, setEditingIdentityId] = useState<string | null>(null)
   const [editingIdentityName, setEditingIdentityName] = useState('')
   const [identitySaving, setIdentitySaving] = useState(false)
+  const [selectedIdentityId, setSelectedIdentityId] = useState<string | null>(null)
 
   useEffect(() => {
     let mounted = true
@@ -390,9 +391,14 @@ function App() {
                       <>
                         <h2 className="font-bold text-lg mt-4">{identity.display_name}</h2>
                         <p className="text-sm text-slate-500 mt-1 capitalize">{identity.identity_type} identity</p>
-                        <button type="button" onClick={() => beginEditIdentity(identity)} className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-blue-700 hover:text-blue-800">
-                          <Pencil size={15} /> Edit details
-                        </button>
+                        <div className="mt-4 flex flex-wrap items-center gap-4">
+                          <button type="button" onClick={() => { setSelectedIdentityId(identity.id); setActiveView('identity-detail') }} className="inline-flex items-center gap-2 text-sm font-semibold text-blue-700 hover:text-blue-800">
+                            View identity <ArrowRight size={15} />
+                          </button>
+                          <button type="button" onClick={() => beginEditIdentity(identity)} className="inline-flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-blue-800">
+                            <Pencil size={15} /> Edit details
+                          </button>
+                        </div>
                       </>
                     )}
                   </div>
@@ -425,6 +431,57 @@ function App() {
               <p className="text-xs text-slate-400">Creating an identity does not verify professional credentials, establish an organisation, or grant access to protected health records. Those checks and permissions will be built separately.</p>
             </section>
           )}
+
+          {activeView === 'identity-detail' && (() => {
+            const selectedIdentity = identities.find(identity => identity.id === selectedIdentityId)
+            if (!selectedIdentity) {
+              return (
+                <section className="max-w-3xl bg-white border border-slate-200 rounded-3xl p-7">
+                  <h1 className="text-2xl font-bold">Identity not found</h1>
+                  <p className="text-sm text-slate-500 mt-2">This identity may no longer be available in your account.</p>
+                  <button type="button" onClick={() => setActiveView('identities')} className="mt-5 inline-flex items-center gap-2 text-blue-700 font-semibold"><ArrowLeft size={17} /> Back to My identities</button>
+                </section>
+              )
+            }
+            return (
+              <section className="max-w-3xl space-y-5">
+                <button type="button" onClick={() => setActiveView('identities')} className="inline-flex items-center gap-2 text-sm font-semibold text-blue-700 hover:text-blue-800">
+                  <ArrowLeft size={17} /> Back to My identities
+                </button>
+                <div className="bg-white border border-slate-200 rounded-3xl overflow-hidden">
+                  <div className="bg-gradient-to-r from-blue-700 to-blue-500 p-7 md:p-9 text-white">
+                    <div className="bg-white/15 w-14 h-14 rounded-2xl flex items-center justify-center mb-5"><BriefcaseBusiness size={29} /></div>
+                    <p className="text-blue-100 text-sm font-medium capitalize">{selectedIdentity.identity_type} identity</p>
+                    <h1 className="text-3xl font-bold mt-2 break-words">{selectedIdentity.display_name}</h1>
+                    <span className="inline-flex mt-4 rounded-full bg-white/15 px-3 py-1.5 text-xs font-semibold capitalize">{selectedIdentity.status.replace('_', ' ')}</span>
+                  </div>
+                  <div className="p-6 md:p-8 space-y-5">
+                    <div>
+                      <h2 className="font-bold text-lg">Identity overview</h2>
+                      <p className="text-sm text-slate-500 mt-1">This is a separate identity managed by your HEELING account.</p>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div className="rounded-2xl bg-slate-50 p-4">
+                        <p className="text-xs text-slate-500 font-semibold uppercase tracking-wide">Identity type</p>
+                        <p className="mt-2 font-semibold capitalize">{selectedIdentity.identity_type}</p>
+                      </div>
+                      <div className="rounded-2xl bg-slate-50 p-4">
+                        <p className="text-xs text-slate-500 font-semibold uppercase tracking-wide">Current status</p>
+                        <p className="mt-2 font-semibold capitalize">{selectedIdentity.status.replace('_', ' ')}</p>
+                      </div>
+                    </div>
+                    <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4">
+                      <div className="flex items-center gap-2 text-amber-800 font-semibold text-sm"><ShieldCheck size={17} /> Verification not completed</div>
+                      <p className="text-sm text-amber-800/90 mt-2">This identity is not verified or publicly published. Professional credentials and organisation details will require separate checks before verification can be granted.</p>
+                    </div>
+                    <button type="button" onClick={() => { setActiveView('identities'); beginEditIdentity(selectedIdentity) }} className="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl px-5 py-3 font-semibold text-sm">
+                      <Pencil size={16} /> Edit identity name
+                    </button>
+                  </div>
+                </div>
+              </section>
+            )
+          })()}
 
           {activeView === 'profile' && profile && (
             <section className="bg-white border border-slate-200 rounded-3xl p-6 md:p-9 max-w-3xl">
