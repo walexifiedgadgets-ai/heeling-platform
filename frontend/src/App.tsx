@@ -151,7 +151,7 @@ function App() {
     async function loadIdentities() {
       const { data, error } = await supabase
         .from('managed_identities')
-        .select('id, owner_user_id, identity_type, display_name, status, description, contact_email, contact_phone, website, country, location, image_path')
+        .select('id, owner_user_id, identity_type, display_name, status, description, contact_email, contact_phone, website, country, location, image_path, is_public, published_at')
         .order('created_at', { ascending: true })
 
       if (!mounted) return
@@ -188,7 +188,7 @@ function App() {
         display_name: name,
         status: 'draft'
       })
-      .select('id, owner_user_id, identity_type, display_name, status, description, contact_email, contact_phone, website, country, location, image_path')
+      .select('id, owner_user_id, identity_type, display_name, status, description, contact_email, contact_phone, website, country, location, image_path, is_public, published_at')
       .single()
 
     if (error) {
@@ -275,7 +275,7 @@ function App() {
     }
     const { data, error } = await supabase.from('managed_identities').update(payload)
       .eq('id', identity.id).eq('owner_user_id', session?.user.id)
-      .select('id, owner_user_id, identity_type, display_name, status, description, contact_email, contact_phone, website, country, location, image_path').single()
+      .select('id, owner_user_id, identity_type, display_name, status, description, contact_email, contact_phone, website, country, location, image_path, is_public, published_at').single()
     if (error) setIdentityError(error.message)
     else {
       setIdentities(current => current.map(item => item.id === identity.id ? data as ManagedIdentity : item))
@@ -297,7 +297,7 @@ function App() {
     if (uploadError) { setIdentityError(uploadError.message); setIdentityImageUploading(false); return }
     const { data, error } = await supabase.from('managed_identities').update({ image_path: path })
       .eq('id', identity.id).eq('owner_user_id', session.user.id)
-      .select('id, owner_user_id, identity_type, display_name, status, description, contact_email, contact_phone, website, country, location, image_path').single()
+      .select('id, owner_user_id, identity_type, display_name, status, description, contact_email, contact_phone, website, country, location, image_path, is_public, published_at').single()
     if (error) setIdentityError(error.message)
     else {
       setIdentities(current => current.map(item => item.id === identity.id ? data as ManagedIdentity : item))
