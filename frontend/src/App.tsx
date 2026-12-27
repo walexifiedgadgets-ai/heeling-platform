@@ -6,8 +6,16 @@ import { supabase } from './lib/supabase'
 import {
   Activity, ArrowRight, ShieldCheck, HeartPulse, Stethoscope,
   Building2, Users, MessageCircle, LogOut, UserCircle2,
-  LayoutDashboard, Settings, Save, Loader2
+  LayoutDashboard, Settings, Save, Loader2, BriefcaseBusiness, Plus, ChevronDown
 } from 'lucide-react'
+
+interface ManagedIdentity {
+  id: string
+  owner_user_id: string
+  identity_type: 'personal' | 'professional' | 'business' | 'organisation' | 'seller'
+  display_name: string
+  status: 'active' | 'draft' | 'pending_verification'
+}
 
 interface Profile {
   id: string
@@ -38,7 +46,13 @@ function App() {
   const [saving, setSaving] = useState(false)
   const [profileError, setProfileError] = useState('')
   const [profileMessage, setProfileMessage] = useState('')
-  const [activeView, setActiveView] = useState<'overview' | 'profile'>('overview')
+  const [activeView, setActiveView] = useState<'overview' | 'profile' | 'identities'>('overview')
+  const [identities, setIdentities] = useState<ManagedIdentity[]>([])
+  const [identityName, setIdentityName] = useState('')
+  const [identityType, setIdentityType] = useState<ManagedIdentity['identity_type']>('business')
+  const [identityLoading, setIdentityLoading] = useState(false)
+  const [identityError, setIdentityError] = useState('')
+  const [identityMessage, setIdentityMessage] = useState('')
 
   useEffect(() => {
     let mounted = true
@@ -110,6 +124,66 @@ function App() {
       mounted = false
     }
   }, [session?.user.id])
+
+  useEffect(() => {
+    if (!session?.user) {
+      setIdentities([])
+      return
+    }
+
+    let mounted = true
+    async function loadIdentities() {
+      const { data, error } = await supabase
+        .from('managed_identities')
+        .select('id, owner_user_id, identity_type, display_name, status')
+        .order('created_at', { ascending: true })
+
+      if (!mounted) return
+      if (error) {
+        setIdentityError(error.message)
+      } else {
+        setIdentities((data || []) as ManagedIdentity[])
+        setIdentityError('')
+      }
+    }
+
+    loadIdentities()
+    return () => { mounted = false }
+  }, [session?.user.id])
+
+  async function createIdentity(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!session?.user) return
+    const name = identityName.trim()
+    if (!name) {
+      setIdentityError('Enter a name for this identity.')
+      return
+    }
+
+    setIdentityLoading(true)
+    setIdentityError('')
+    setIdentityMessage('')
+
+    const { data, error } = await supabase
+      .from('managed_identities')
+      .insert({
+        owner_user_id: session.user.id,
+        identity_type: identityType,
+        display_name: name,
+        status: 'draft'
+      })
+      .select('id, owner_user_id, identity_type, display_name, status')
+      .single()
+
+    if (error) {
+      setIdentityError(error.message)
+    } else {
+      setIdentities(current => [...current, data as ManagedIdentity])
+      setIdentityName('')
+      setIdentityMessage('Identity created as a draft. Verification and publishing will be added in a later phase.')
+    }
+    setIdentityLoading(false)
+  }
 
   async function saveProfile(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -191,6 +265,9 @@ function App() {
             <button onClick={() => setActiveView('overview')} className={`flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold ${activeView === 'overview' ? 'bg-blue-600 text-white' : 'bg-white border border-slate-200 text-slate-600'}`}>
               <LayoutDashboard size={17} /> Overview
             </button>
+            <button onClick={() => setActiveView('identities')} className={`flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold ${activeView === 'identities' ? 'bg-blue-600 text-white' : 'bg-white border border-slate-200 text-slate-600'}`}>
+              <BriefcaseBusiness size={17} /> My identities
+            </button>
             <button onClick={() => setActiveView('profile')} className={`flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold ${activeView === 'profile' ? 'bg-blue-600 text-white' : 'bg-white border border-slate-200 text-slate-600'}`}>
               <Settings size={17} /> Personal profile
             </button>
@@ -232,6 +309,56 @@ function App() {
                 {profileMessage && <p className="mt-4 text-sm text-blue-700">{profileMessage}</p>}
               </section>
             </>
+          )}
+
+          {activeView === 'identities' && (
+            <section className="max-w-4xl space-y-6">
+              <div>
+                <h1 className="text-2xl font-bold">My identities</h1>
+                <p className="text-slate-500 mt-2 text-sm">One HEELING account can manage separate personal, professional and organisation identities.</p>
+              </div>
+
+              {identityError && <div className="rounded-xl border border-red-100 bg-red-50 p-4 text-sm text-red-700">{identityError}</div>}
+              {identityMessage && <div className="rounded-xl border border-green-100 bg-green-50 p-4 text-sm text-green-700">{identityMessage}</div>}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {identities.map(identity => (
+                  <div key={identity.id} className="bg-white border border-slate-200 rounded-2xl p-5">
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="bg-blue-50 text-blue-700 w-11 h-11 rounded-xl flex items-center justify-center"><BriefcaseBusiness size={21} /></div>
+                      <span className="text-xs font-semibold rounded-full bg-amber-50 text-amber-700 px-3 py-1">{identity.status.replace('_', ' ')}</span>
+                    </div>
+                    <h2 className="font-bold text-lg mt-4">{identity.display_name}</h2>
+                    <p className="text-sm text-slate-500 mt-1 capitalize">{identity.identity_type} identity</p>
+                  </div>
+                ))}
+              </div>
+
+              <div className="bg-white border border-slate-200 rounded-2xl p-6">
+                <h2 className="font-bold text-lg">Create a managed identity</h2>
+                <p className="text-sm text-slate-500 mt-1 mb-5">Create a separate identity without creating another login. New identities start as drafts.</p>
+                <form onSubmit={createIdentity} className="space-y-4">
+                  <div>
+                    <label className="block text-sm font-semibold mb-2">Identity type</label>
+                    <select value={identityType} onChange={e => setIdentityType(e.target.value as ManagedIdentity['identity_type'])} className="w-full border border-slate-200 rounded-xl px-4 py-3 bg-white">
+                      <option value="professional">Professional profile</option>
+                      <option value="business">Business page</option>
+                      <option value="organisation">Organisation workspace</option>
+                      <option value="seller">Seller store</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-semibold mb-2">Display name</label>
+                    <input value={identityName} onChange={e => setIdentityName(e.target.value)} required maxLength={100} className="w-full border border-slate-200 rounded-xl px-4 py-3" placeholder="Enter the name for this identity" />
+                  </div>
+                  <button type="submit" disabled={identityLoading} className="flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white rounded-xl px-6 py-3 font-semibold">
+                    {identityLoading ? <Loader2 size={18} className="animate-spin" /> : <Plus size={18} />}
+                    {identityLoading ? 'Creating...' : 'Create identity'}
+                  </button>
+                </form>
+              </div>
+              <p className="text-xs text-slate-400">Creating an identity does not verify professional credentials, establish an organisation, or grant access to protected health records. Those checks and permissions will be built separately.</p>
+            </section>
           )}
 
           {activeView === 'profile' && profile && (
