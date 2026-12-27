@@ -6,7 +6,7 @@ import { supabase } from './lib/supabase'
 import {
   Activity, ArrowRight, ShieldCheck, HeartPulse, Stethoscope,
   Building2, Users, MessageCircle, LogOut, UserCircle2,
-  LayoutDashboard, Settings, Save, Loader2, BriefcaseBusiness, Plus, Pencil, X, ArrowLeft, Search, Globe2
+  LayoutDashboard, Settings, Save, Loader2, BriefcaseBusiness, Plus, Pencil, X, ArrowLeft, Search, Globe2, Home, Heart, Send, Clock3
 } from 'lucide-react'
 
 interface ManagedIdentity {
@@ -35,6 +35,16 @@ interface PublicIdentity {
   country: string | null
   location: string | null
   published_at: string | null
+}
+
+interface FeedPost {
+  id: string
+  author_id: string
+  content: string
+  created_at: string
+  author: { full_name: string; username: string | null } | null
+  post_likes: { count: number }[]
+  likedByMe?: boolean
 }
 
 interface Profile {
@@ -66,7 +76,7 @@ function App() {
   const [saving, setSaving] = useState(false)
   const [profileError, setProfileError] = useState('')
   const [profileMessage, setProfileMessage] = useState('')
-  const [activeView, setActiveView] = useState<'overview' | 'profile' | 'identities' | 'identity-detail' | 'directory'>('overview')
+  const [activeView, setActiveView] = useState<'home' | 'overview' | 'profile' | 'identities' | 'identity-detail' | 'directory'>('home')
   const [identities, setIdentities] = useState<ManagedIdentity[]>([])
   const [identityName, setIdentityName] = useState('')
   const [identityType, setIdentityType] = useState<ManagedIdentity['identity_type']>('business')
@@ -85,6 +95,12 @@ function App() {
   const [directoryError, setDirectoryError] = useState('')
   const [directorySearch, setDirectorySearch] = useState('')
   const [directoryType, setDirectoryType] = useState('all')
+  const [feedPosts, setFeedPosts] = useState<FeedPost[]>([])
+  const [feedLoading, setFeedLoading] = useState(false)
+  const [feedError, setFeedError] = useState('')
+  const [postDraft, setPostDraft] = useState('')
+  const [posting, setPosting] = useState(false)
+  const [likingPostId, setLikingPostId] = useState<string | null>(null)
 
   useEffect(() => {
     let mounted = true
@@ -182,6 +198,61 @@ function App() {
     loadIdentities()
     return () => { mounted = false }
   }, [session?.user.id])
+
+
+  useEffect(() => {
+    if (!session?.user || activeView !== 'home') return
+    let mounted = true
+    async function loadFeed() {
+      setFeedLoading(true)
+      setFeedError('')
+      const { data, error } = await supabase.from('feed_posts')
+        .select('id, author_id, content, created_at, author:profiles!feed_posts_author_id_fkey(full_name, username), post_likes(count)')
+        .eq('visibility', 'public').order('created_at', { ascending: false }).limit(50)
+      if (!mounted) return
+      if (error) setFeedError(error.message)
+      else {
+        const posts = (data || []) as unknown as FeedPost[]
+        const { data: myLikes, error: likesError } = await supabase.from('feed_post_likes').select('post_id').eq('user_id', session.user.id)
+        if (likesError) setFeedError(likesError.message)
+        const liked = new Set((myLikes || []).map((item: { post_id: string }) => item.post_id))
+        setFeedPosts(posts.map(post => ({ ...post, likedByMe: liked.has(post.id) })))
+      }
+      setFeedLoading(false)
+    }
+    loadFeed()
+    return () => { mounted = false }
+  }, [session?.user.id, activeView])
+
+  async function publishPost(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!session?.user || !postDraft.trim()) return
+    setPosting(true)
+    setFeedError('')
+    const { error } = await supabase.from('feed_posts').insert({ author_id: session.user.id, content: postDraft.trim(), visibility: 'public' })
+    if (error) setFeedError(error.message)
+    else {
+      setPostDraft('')
+      const { data, error: refreshError } = await supabase.from('feed_posts')
+        .select('id, author_id, content, created_at, author:profiles!feed_posts_author_id_fkey(full_name, username), post_likes(count)')
+        .eq('visibility', 'public').order('created_at', { ascending: false }).limit(50)
+      if (refreshError) setFeedError(refreshError.message)
+      else setFeedPosts((data || []).map((post: any) => ({ ...post, likedByMe: false })) as FeedPost[])
+    }
+    setPosting(false)
+  }
+
+  async function togglePostLike(post: FeedPost) {
+    if (!session?.user || likingPostId) return
+    setLikingPostId(post.id)
+    setFeedError('')
+    const { error } = post.likedByMe
+      ? await supabase.from('feed_post_likes').delete().eq('post_id', post.id).eq('user_id', session.user.id)
+      : await supabase.from('feed_post_likes').insert({ post_id: post.id, user_id: session.user.id })
+    if (error) setFeedError(error.message)
+    else setFeedPosts(current => current.map(item => item.id === post.id ? { ...item, likedByMe: !post.likedByMe, post_likes: [{ count: Math.max(0, (item.post_likes?.[0]?.count || 0) + (post.likedByMe ? -1 : 1)) }] } : item))
+    setLikingPostId(null)
+  }
 
   useEffect(() => {
     if (activeView !== 'directory') return
@@ -420,6 +491,10 @@ function App() {
 
         <div className="max-w-6xl mx-auto px-5 py-8">
           <div className="flex flex-wrap gap-3 mb-7">
+
+            <button onClick={() => setActiveView('home')} className={'flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold ' + (activeView === 'home' ? 'bg-blue-600 text-white' : 'bg-white border border-slate-200 text-slate-600')}>
+              <Home size={17} /> Home
+            </button>
             <button onClick={() => setActiveView('overview')} className={`flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold ${activeView === 'overview' ? 'bg-blue-600 text-white' : 'bg-white border border-slate-200 text-slate-600'}`}>
               <LayoutDashboard size={17} /> Overview
             </button>
@@ -436,6 +511,21 @@ function App() {
 
           {profileError && <div className="mb-5 rounded-xl border border-red-100 bg-red-50 p-4 text-sm text-red-700">{profileError}</div>}
           {profileLoading && <div className="mb-5 flex items-center gap-2 text-sm text-slate-500"><Loader2 size={17} className="animate-spin" /> Loading your profile...</div>}
+
+
+          {activeView === 'home' && (
+            <section className="max-w-3xl mx-auto space-y-6">
+              <div><p className="text-sm font-semibold text-blue-700">HEELING COMMUNITY</p><h1 className="text-3xl font-bold mt-1">Your Home Feed</h1><p className="text-slate-500 mt-2">Updates and conversations from the HEELING community.</p></div>
+              <form onSubmit={publishPost} className="bg-white border border-slate-200 rounded-2xl p-5 space-y-3">
+                <label htmlFor="post-content" className="font-semibold">Share an update</label>
+                <textarea id="post-content" value={postDraft} onChange={event => setPostDraft(event.target.value)} maxLength={2000} rows={4} placeholder="Share a healthcare idea, question or community update..." className="w-full resize-y rounded-xl border border-slate-200 p-4 outline-none focus:border-blue-500" />
+                <div className="flex items-center justify-between gap-3"><span className="text-xs text-slate-400">{postDraft.length}/2000</span><button type="submit" disabled={posting || !postDraft.trim()} className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white disabled:opacity-50">{posting ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />} {posting ? 'Publishing...' : 'Publish post'}</button></div>
+                <p className="text-xs text-slate-400">Keep posts respectful. Do not share private medical records or sensitive personal information.</p>
+              </form>
+              {feedError && <div className="rounded-xl border border-red-100 bg-red-50 p-4 text-sm text-red-700">{feedError}</div>}
+              {feedLoading ? <div className="flex items-center gap-2 text-slate-500"><Loader2 size={18} className="animate-spin" /> Loading community updates...</div> : feedPosts.length ? <div className="space-y-4">{feedPosts.map(post => <article key={post.id} className="rounded-2xl border border-slate-200 bg-white p-5"><div className="flex items-start justify-between gap-3"><div><h2 className="font-bold">{post.author?.full_name || 'HEELING member'}</h2>{post.author?.username && <p className="text-xs text-slate-500">@{post.author.username}</p>}</div><span className="inline-flex items-center gap-1 text-xs text-slate-400"><Clock3 size={13} />{new Date(post.created_at).toLocaleString()}</span></div><p className="mt-4 whitespace-pre-wrap break-words leading-relaxed text-slate-700">{post.content}</p><div className="mt-5 border-t border-slate-100 pt-3"><button type="button" disabled={likingPostId === post.id} onClick={() => togglePostLike(post)} className={'inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold ' + (post.likedByMe ? 'bg-blue-50 text-blue-700' : 'text-slate-500 hover:bg-slate-50')}><Heart size={17} fill={post.likedByMe ? 'currentColor' : 'none'} />{post.likedByMe ? 'Liked' : 'Like'} · {post.post_likes?.[0]?.count || 0}</button></div></article>)}</div> : <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center"><MessageCircle size={32} className="mx-auto text-slate-300" /><h2 className="mt-3 font-bold">Your feed is ready for its first post</h2><p className="mt-2 text-sm text-slate-500">When members publish public updates, they will appear here.</p></div>}
+            </section>
+          )}
 
           {activeView === 'overview' && (
             <>
