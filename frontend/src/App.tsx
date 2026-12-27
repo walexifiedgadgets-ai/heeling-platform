@@ -6,7 +6,7 @@ import { supabase } from './lib/supabase'
 import {
   Activity, ArrowRight, ShieldCheck, HeartPulse, Stethoscope,
   Building2, Users, MessageCircle, LogOut, UserCircle2,
-  LayoutDashboard, Settings, Save, Loader2, BriefcaseBusiness, Plus, Pencil, X, ArrowLeft
+  LayoutDashboard, Settings, Save, Loader2, BriefcaseBusiness, Plus, Pencil, X, ArrowLeft, Search, Globe2
 } from 'lucide-react'
 
 interface ManagedIdentity {
@@ -23,6 +23,17 @@ interface ManagedIdentity {
   location: string | null
   image_path: string | null
   is_public: boolean
+  published_at: string | null
+}
+
+interface PublicIdentity {
+  id: string
+  identity_type: 'personal' | 'professional' | 'business' | 'organisation' | 'seller'
+  display_name: string
+  description: string | null
+  website: string | null
+  country: string | null
+  location: string | null
   published_at: string | null
 }
 
@@ -55,7 +66,7 @@ function App() {
   const [saving, setSaving] = useState(false)
   const [profileError, setProfileError] = useState('')
   const [profileMessage, setProfileMessage] = useState('')
-  const [activeView, setActiveView] = useState<'overview' | 'profile' | 'identities' | 'identity-detail'>('overview')
+  const [activeView, setActiveView] = useState<'overview' | 'profile' | 'identities' | 'identity-detail' | 'directory'>('overview')
   const [identities, setIdentities] = useState<ManagedIdentity[]>([])
   const [identityName, setIdentityName] = useState('')
   const [identityType, setIdentityType] = useState<ManagedIdentity['identity_type']>('business')
@@ -69,6 +80,11 @@ function App() {
   const [identityImageUrl, setIdentityImageUrl] = useState('')
   const [identityImageUploading, setIdentityImageUploading] = useState(false)
   const [selectedIdentityId, setSelectedIdentityId] = useState<string | null>(null)
+  const [publicIdentities, setPublicIdentities] = useState<PublicIdentity[]>([])
+  const [directoryLoading, setDirectoryLoading] = useState(false)
+  const [directoryError, setDirectoryError] = useState('')
+  const [directorySearch, setDirectorySearch] = useState('')
+  const [directoryType, setDirectoryType] = useState('all')
 
   useEffect(() => {
     let mounted = true
@@ -166,6 +182,25 @@ function App() {
     loadIdentities()
     return () => { mounted = false }
   }, [session?.user.id])
+
+  useEffect(() => {
+    if (activeView !== 'directory') return
+    let mounted = true
+    async function loadPublicDirectory() {
+      setDirectoryLoading(true)
+      setDirectoryError('')
+      const { data, error } = await supabase
+        .from('public_identity_profiles')
+        .select('id, identity_type, display_name, description, website, country, location, published_at')
+        .order('published_at', { ascending: false })
+      if (!mounted) return
+      if (error) setDirectoryError(`Could not load the public directory: ${error.message}`)
+      else setPublicIdentities((data || []) as PublicIdentity[])
+      setDirectoryLoading(false)
+    }
+    loadPublicDirectory()
+    return () => { mounted = false }
+  }, [activeView])
 
   async function createIdentity(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -394,6 +429,9 @@ function App() {
             <button onClick={() => setActiveView('profile')} className={`flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold ${activeView === 'profile' ? 'bg-blue-600 text-white' : 'bg-white border border-slate-200 text-slate-600'}`}>
               <Settings size={17} /> Personal profile
             </button>
+            <button onClick={() => setActiveView('directory')} className={`flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold ${activeView === 'directory' ? 'bg-blue-600 text-white' : 'bg-white border border-slate-200 text-slate-600'}`}>
+              <Globe2 size={17} /> Public directory
+            </button>
           </div>
 
           {profileError && <div className="mb-5 rounded-xl border border-red-100 bg-red-50 p-4 text-sm text-red-700">{profileError}</div>}
@@ -433,6 +471,29 @@ function App() {
               </section>
             </>
           )}
+
+          {activeView === 'directory' && (() => {
+            const filtered = publicIdentities.filter(item => {
+              const term = directorySearch.trim().toLowerCase()
+              const matchesSearch = !term || [item.display_name, item.description, item.country, item.location, item.identity_type].some(value => value?.toLowerCase().includes(term))
+              return matchesSearch && (directoryType === 'all' || item.identity_type === directoryType)
+            })
+            return (
+              <section className="max-w-5xl space-y-6">
+                <div className="flex items-start gap-3">
+                  <div className="bg-blue-100 text-blue-700 rounded-2xl p-3"><Globe2 size={25} /></div>
+                  <div><h1 className="text-2xl font-bold">Public identity directory</h1><p className="text-sm text-slate-500 mt-1">Discover people, professionals, businesses and healthcare organisations that have chosen to publish their profiles.</p></div>
+                </div>
+                <div className="bg-white border border-slate-200 rounded-2xl p-4 grid grid-cols-1 sm:grid-cols-[1fr_220px] gap-3">
+                  <div className="flex items-center gap-2 border border-slate-200 rounded-xl px-3"><Search size={18} className="text-slate-400" /><input value={directorySearch} onChange={event => setDirectorySearch(event.target.value)} className="w-full py-3 outline-none" placeholder="Search names, descriptions or locations" /></div>
+                  <select value={directoryType} onChange={event => setDirectoryType(event.target.value)} className="border border-slate-200 rounded-xl px-3 py-3 bg-white"><option value="all">All identity types</option><option value="professional">Professionals</option><option value="organisation">Organisations</option><option value="business">Businesses</option><option value="seller">Sellers</option><option value="personal">Personal profiles</option></select>
+                </div>
+                {directoryError && <div className="rounded-xl border border-red-100 bg-red-50 p-4 text-sm text-red-700">{directoryError}</div>}
+                {directoryLoading ? <div className="flex items-center gap-2 text-slate-500"><Loader2 size={18} className="animate-spin" /> Loading public identities...</div> : filtered.length ? <div className="grid grid-cols-1 md:grid-cols-2 gap-4">{filtered.map(item => <article key={item.id} className="bg-white border border-slate-200 rounded-2xl p-5"><div className="flex items-center justify-between gap-3"><span className="text-xs font-semibold uppercase tracking-wide text-blue-700 bg-blue-50 rounded-full px-3 py-1">{item.identity_type}</span><span className="text-xs text-green-700 bg-green-50 rounded-full px-3 py-1">Published</span></div><h2 className="text-xl font-bold mt-4">{item.display_name}</h2><p className="text-sm text-slate-600 mt-2 leading-relaxed">{item.description || 'No description provided.'}</p>{(item.location || item.country) && <p className="text-xs text-slate-500 mt-4">{[item.location, item.country].filter(Boolean).join(', ')}</p>}{item.website && <a href={item.website} target="_blank" rel="noreferrer" className="inline-flex mt-4 text-sm font-semibold text-blue-700 hover:underline">Visit website <ArrowRight size={15} className="ml-1" /></a>}</article>)}</div> : <div className="bg-white border border-dashed border-slate-300 rounded-2xl p-10 text-center"><Globe2 size={30} className="mx-auto text-slate-300" /><h2 className="font-bold mt-3">{publicIdentities.length ? 'No matching identities' : 'No published identities yet'}</h2><p className="text-sm text-slate-500 mt-2">{publicIdentities.length ? 'Try another search or identity type.' : 'Published profiles will appear here when their owners make them public.'}</p></div>}
+                <p className="text-xs text-slate-400">Only profiles marked public appear here. Private contact details and private images are not displayed. Publication does not mean an identity or credential has been verified.</p>
+              </section>
+            )
+          })()}
 
           {activeView === 'identities' && (
             <section className="max-w-4xl space-y-6">
