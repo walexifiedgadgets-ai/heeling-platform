@@ -85,11 +85,7 @@ function App() {
       if (!mounted) return
 
       if (error) {
-        setProfileError(
-          error.code === '42P01' || error.message.toLowerCase().includes('profiles')
-            ? 'The profile database is not ready yet. Run the HEELING profile SQL migration in Supabase first.'
-            : error.message
-        )
+        setProfileError(`Could not load your HEELING profile (database code: ${error.code || 'unknown'}): ${error.message}`)
         setProfile(emptyProfile(user.id, metadataName))
       } else if (data) {
         setProfile(data as Profile)
