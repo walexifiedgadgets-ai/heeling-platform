@@ -58,7 +58,14 @@ interface FeedComment {
   author: { full_name: string; username: string | null } | null
 }
 
-interface PublicMemberProfile {\n  id: string\n  full_name: string\n  username: string | null\n  bio: string | null\n}\n\ninterface Profile {
+interface PublicMemberProfile {
+  id: string
+  full_name: string
+  username: string | null
+  bio: string | null
+}
+
+interface Profile {
   id: string
   full_name: string
   username: string | null
@@ -118,7 +125,10 @@ function App() {
   const [commentsLoadingPostId, setCommentsLoadingPostId] = useState<string | null>(null)
   const [commentSubmittingPostId, setCommentSubmittingPostId] = useState<string | null>(null)
   const [replyingToCommentId, setReplyingToCommentId] = useState<string | null>(null)
-  const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({})\n  const [selectedMemberProfile, setSelectedMemberProfile] = useState<PublicMemberProfile | null>(null)\n  const [memberProfileLoading, setMemberProfileLoading] = useState(false)\n  const [memberProfileError, setMemberProfileError] = useState('')
+  const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({})
+  const [selectedMemberProfile, setSelectedMemberProfile] = useState<PublicMemberProfile | null>(null)
+  const [memberProfileLoading, setMemberProfileLoading] = useState(false)
+  const [memberProfileError, setMemberProfileError] = useState('')
 
   useEffect(() => {
     let mounted = true
