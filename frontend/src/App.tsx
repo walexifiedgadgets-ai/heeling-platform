@@ -76,7 +76,7 @@ function App() {
   const [saving, setSaving] = useState(false)
   const [profileError, setProfileError] = useState('')
   const [profileMessage, setProfileMessage] = useState('')
-  const [activeView, setActiveView] = useState<'home' | 'overview' | 'profile' | 'identities' | 'identity-detail' | 'directory'>('home')
+  const [activeView, setActiveView] = useState<'home' | 'create-post' | 'overview' | 'profile' | 'identities' | 'identity-detail' | 'directory'>('home')
   const [identities, setIdentities] = useState<ManagedIdentity[]>([])
   const [identityName, setIdentityName] = useState('')
   const [identityType, setIdentityType] = useState<ManagedIdentity['identity_type']>('business')
@@ -234,6 +234,7 @@ function App() {
     if (error) setFeedError(error.message)
     else {
       setPostDraft('')
+      setActiveView('home')
       const { data, error: refreshError } = await supabase.from('feed_posts')
         .select('id, author_id, content, created_at, author:profiles!feed_posts_author_id_fkey(full_name, username), feed_post_likes(count)')
         .eq('visibility', 'public').order('created_at', { ascending: false }).limit(50)
@@ -496,6 +497,9 @@ function App() {
             <button onClick={() => setActiveView('home')} className={'flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold ' + (activeView === 'home' ? 'bg-blue-600 text-white' : 'bg-white border border-slate-200 text-slate-600')}>
               <Home size={17} /> Home
             </button>
+            <button onClick={() => setActiveView('create-post')} className={'flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold ' + (activeView === 'create-post' ? 'bg-blue-600 text-white' : 'bg-white border border-slate-200 text-slate-600')}>
+              <Plus size={17} /> Create post
+            </button>
             <button onClick={() => setActiveView('overview')} className={`flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold ${activeView === 'overview' ? 'bg-blue-600 text-white' : 'bg-white border border-slate-200 text-slate-600'}`}>
               <LayoutDashboard size={17} /> Overview
             </button>
@@ -517,14 +521,23 @@ function App() {
           {activeView === 'home' && (
             <section className="max-w-3xl mx-auto space-y-6">
               <div><p className="text-sm font-semibold text-blue-700">HEELING COMMUNITY</p><h1 className="text-3xl font-bold mt-1">Your Home Feed</h1><p className="text-slate-500 mt-2">Updates and conversations from the HEELING community.</p></div>
+              <div className="flex items-center justify-between gap-3 flex-wrap"><div><p className="text-sm font-semibold text-blue-700">HEELING COMMUNITY</p><h1 className="text-3xl font-bold mt-1">Your Home Feed</h1><p className="text-slate-500 mt-2">See updates and conversations shared by the HEELING community.</p></div><button type="button" onClick={() => setActiveView('create-post')} className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white"><Plus size={17} /> Create post</button></div>
+              {feedError && <div className="rounded-xl border border-red-100 bg-red-50 p-4 text-sm text-red-700">{feedError}</div>}
+              {feedLoading ? <div className="flex items-center gap-2 text-slate-500"><Loader2 size={18} className="animate-spin" /> Loading community updates...</div> : feedPosts.length ? <div className="space-y-4">{feedPosts.map(post => <article key={post.id} className="rounded-2xl border border-slate-200 bg-white p-5"><div className="flex items-start justify-between gap-3"><div><h2 className="font-bold">{post.author?.full_name || 'HEELING member'}</h2>{post.author?.username && <p className="text-xs text-slate-500">@{post.author.username}</p>}</div><span className="inline-flex items-center gap-1 text-xs text-slate-400"><Clock3 size={13} />{new Date(post.created_at).toLocaleString()}</span></div><p className="mt-4 whitespace-pre-wrap break-words leading-relaxed text-slate-700">{post.content}</p><div className="mt-5 border-t border-slate-100 pt-3"><button type="button" disabled={likingPostId === post.id} onClick={() => togglePostLike(post)} className={'inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold ' + (post.likedByMe ? 'bg-blue-50 text-blue-700' : 'text-slate-500 hover:bg-slate-50')}><Heart size={17} fill={post.likedByMe ? 'currentColor' : 'none'} />{post.likedByMe ? 'Liked' : 'Like'} · {post.feed_post_likes?.[0]?.count || 0}</button></div></article>)}</div> : <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center"><MessageCircle size={32} className="mx-auto text-slate-300" /><h2 className="mt-3 font-bold">Your feed is ready for its first post</h2><p className="mt-2 text-sm text-slate-500">When members publish public updates, they will appear here.</p></div>}
+            </section>
+          )}
+
+          {activeView === 'create-post' && (
+            <section className="max-w-3xl mx-auto space-y-5">
+              <div><p className="text-sm font-semibold text-blue-700">HEELING COMMUNITY</p><h1 className="text-3xl font-bold mt-1">Create a post</h1><p className="text-slate-500 mt-2">Share an update with the HEELING community.</p></div>
               <form onSubmit={publishPost} className="bg-white border border-slate-200 rounded-2xl p-5 space-y-3">
-                <label htmlFor="post-content" className="font-semibold">Share an update</label>
-                <textarea id="post-content" value={postDraft} onChange={event => setPostDraft(event.target.value)} maxLength={2000} rows={4} placeholder="Share a healthcare idea, question or community update..." className="w-full resize-y rounded-xl border border-slate-200 p-4 outline-none focus:border-blue-500" />
+                <label htmlFor="post-content" className="font-semibold">What would you like to share?</label>
+                <textarea id="post-content" value={postDraft} onChange={event => setPostDraft(event.target.value)} maxLength={2000} rows={7} placeholder="Write a healthcare idea, question or community update..." className="w-full resize-y rounded-xl border border-slate-200 p-4 outline-none focus:border-blue-500" />
                 <div className="flex items-center justify-between gap-3"><span className="text-xs text-slate-400">{postDraft.length}/2000</span><button type="submit" disabled={posting || !postDraft.trim()} className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white disabled:opacity-50">{posting ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />} {posting ? 'Publishing...' : 'Publish post'}</button></div>
                 <p className="text-xs text-slate-400">Keep posts respectful. Do not share private medical records or sensitive personal information.</p>
               </form>
               {feedError && <div className="rounded-xl border border-red-100 bg-red-50 p-4 text-sm text-red-700">{feedError}</div>}
-              {feedLoading ? <div className="flex items-center gap-2 text-slate-500"><Loader2 size={18} className="animate-spin" /> Loading community updates...</div> : feedPosts.length ? <div className="space-y-4">{feedPosts.map(post => <article key={post.id} className="rounded-2xl border border-slate-200 bg-white p-5"><div className="flex items-start justify-between gap-3"><div><h2 className="font-bold">{post.author?.full_name || 'HEELING member'}</h2>{post.author?.username && <p className="text-xs text-slate-500">@{post.author.username}</p>}</div><span className="inline-flex items-center gap-1 text-xs text-slate-400"><Clock3 size={13} />{new Date(post.created_at).toLocaleString()}</span></div><p className="mt-4 whitespace-pre-wrap break-words leading-relaxed text-slate-700">{post.content}</p><div className="mt-5 border-t border-slate-100 pt-3"><button type="button" disabled={likingPostId === post.id} onClick={() => togglePostLike(post)} className={'inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold ' + (post.likedByMe ? 'bg-blue-50 text-blue-700' : 'text-slate-500 hover:bg-slate-50')}><Heart size={17} fill={post.likedByMe ? 'currentColor' : 'none'} />{post.likedByMe ? 'Liked' : 'Like'} · {post.feed_post_likes?.[0]?.count || 0}</button></div></article>)}</div> : <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center"><MessageCircle size={32} className="mx-auto text-slate-300" /><h2 className="mt-3 font-bold">Your feed is ready for its first post</h2><p className="mt-2 text-sm text-slate-500">When members publish public updates, they will appear here.</p></div>}
+              <button type="button" onClick={() => setActiveView('home')} className="text-sm font-semibold text-blue-700">Back to Home Feed</button>
             </section>
           )}
 
