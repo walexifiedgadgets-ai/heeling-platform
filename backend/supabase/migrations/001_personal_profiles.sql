@@ -79,3 +79,9 @@ drop trigger if exists on_auth_user_created_profile on auth.users;
 create trigger on_auth_user_created_profile
 after insert on auth.users
 for each row execute function public.handle_new_user_profile();
+
+
+-- Grant the authenticated application role the table privileges it needs.
+-- Row Level Security policies above still restrict access to each user's own row.
+grant usage on schema public to authenticated;
+grant select, insert, update on table public.profiles to authenticated;
