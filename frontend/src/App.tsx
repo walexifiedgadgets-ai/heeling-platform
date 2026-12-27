@@ -6,7 +6,7 @@ import { supabase } from './lib/supabase'
 import {
   Activity, ArrowRight, ShieldCheck, HeartPulse, Stethoscope,
   Building2, Users, MessageCircle, LogOut, UserCircle2,
-  LayoutDashboard, Settings, Save, Loader2, BriefcaseBusiness, Plus
+  LayoutDashboard, Settings, Save, Loader2, BriefcaseBusiness, Plus, Pencil, X
 } from 'lucide-react'
 
 interface ManagedIdentity {
@@ -53,6 +53,9 @@ function App() {
   const [identityLoading, setIdentityLoading] = useState(false)
   const [identityError, setIdentityError] = useState('')
   const [identityMessage, setIdentityMessage] = useState('')
+  const [editingIdentityId, setEditingIdentityId] = useState<string | null>(null)
+  const [editingIdentityName, setEditingIdentityName] = useState('')
+  const [identitySaving, setIdentitySaving] = useState(false)
 
   useEffect(() => {
     let mounted = true
@@ -183,6 +186,42 @@ function App() {
       setIdentityMessage('Identity created as a draft. Verification and publishing will be added in a later phase.')
     }
     setIdentityLoading(false)
+  }
+
+  function beginEditIdentity(identity: ManagedIdentity) {
+    setEditingIdentityId(identity.id)
+    setEditingIdentityName(identity.display_name)
+    setIdentityError('')
+    setIdentityMessage('')
+  }
+
+  async function saveIdentityName(identity: ManagedIdentity) {
+    const name = editingIdentityName.trim()
+    if (!name) {
+      setIdentityError('Identity name cannot be empty.')
+      return
+    }
+
+    setIdentitySaving(true)
+    setIdentityError('')
+    setIdentityMessage('')
+    const { data, error } = await supabase
+      .from('managed_identities')
+      .update({ display_name: name })
+      .eq('id', identity.id)
+      .eq('owner_user_id', session?.user.id)
+      .select('id, owner_user_id, identity_type, display_name, status')
+      .single()
+
+    if (error) {
+      setIdentityError(error.message)
+    } else {
+      setIdentities(current => current.map(item => item.id === identity.id ? data as ManagedIdentity : item))
+      setEditingIdentityId(null)
+      setEditingIdentityName('')
+      setIdentityMessage('Identity details updated.')
+    }
+    setIdentitySaving(false)
   }
 
   async function saveProfile(event: FormEvent<HTMLFormElement>) {
@@ -328,8 +367,34 @@ function App() {
                       <div className="bg-blue-50 text-blue-700 w-11 h-11 rounded-xl flex items-center justify-center"><BriefcaseBusiness size={21} /></div>
                       <span className="text-xs font-semibold rounded-full bg-amber-50 text-amber-700 px-3 py-1">{identity.status.replace('_', ' ')}</span>
                     </div>
-                    <h2 className="font-bold text-lg mt-4">{identity.display_name}</h2>
-                    <p className="text-sm text-slate-500 mt-1 capitalize">{identity.identity_type} identity</p>
+                    {editingIdentityId === identity.id ? (
+                      <div className="mt-4 space-y-3">
+                        <label className="block text-xs font-semibold text-slate-500">Edit display name</label>
+                        <input
+                          value={editingIdentityName}
+                          onChange={event => setEditingIdentityName(event.target.value)}
+                          maxLength={100}
+                          className="w-full border border-slate-200 rounded-xl px-3 py-2.5 outline-none focus:border-blue-500"
+                        />
+                        <div className="flex flex-wrap gap-2">
+                          <button type="button" onClick={() => saveIdentityName(identity)} disabled={identitySaving} className="flex items-center gap-2 bg-blue-600 text-white rounded-lg px-3 py-2 text-sm font-semibold disabled:opacity-60">
+                            {identitySaving ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />}
+                            Save
+                          </button>
+                          <button type="button" onClick={() => { setEditingIdentityId(null); setEditingIdentityName('') }} className="flex items-center gap-2 border border-slate-200 text-slate-600 rounded-lg px-3 py-2 text-sm font-semibold">
+                            <X size={15} /> Cancel
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <>
+                        <h2 className="font-bold text-lg mt-4">{identity.display_name}</h2>
+                        <p className="text-sm text-slate-500 mt-1 capitalize">{identity.identity_type} identity</p>
+                        <button type="button" onClick={() => beginEditIdentity(identity)} className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-blue-700 hover:text-blue-800">
+                          <Pencil size={15} /> Edit details
+                        </button>
+                      </>
+                    )}
                   </div>
                 ))}
               </div>
