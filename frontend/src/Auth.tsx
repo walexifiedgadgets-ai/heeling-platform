@@ -117,7 +117,7 @@ export default function Auth({ initialMode = 'signup' }: AuthProps) {
 
         <button
           onClick={() => window.location.href = '/'}
-          className="flex items-center gap-2 text-slate-500 hover:text-blue-600 mb-8"
+          className="flex items-center gap-2 text-slate-500 hover:text-teal-700 mb-8"
         >
           <ArrowLeft size={18} />
           Back to home
@@ -132,7 +132,7 @@ export default function Auth({ initialMode = 'signup' }: AuthProps) {
           </div>
 
           <div className="text-center mb-8">
-            <h1 className="text-3xl font-bold text-blue-700">
+            <h1 className="text-3xl font-bold text-teal-700">
               HEELING
             </h1>
 
@@ -152,7 +152,7 @@ export default function Auth({ initialMode = 'signup' }: AuthProps) {
               }}
               className={`py-3 rounded-lg font-semibold text-sm ${
                 mode === 'signup'
-                  ? 'bg-white text-blue-700 shadow-sm'
+                  ? 'bg-white text-teal-700 shadow-sm'
                   : 'text-slate-500'
               }`}
             >
@@ -168,7 +168,7 @@ export default function Auth({ initialMode = 'signup' }: AuthProps) {
               }}
               className={`py-3 rounded-lg font-semibold text-sm ${
                 mode === 'signin'
-                  ? 'bg-white text-blue-700 shadow-sm'
+                  ? 'bg-white text-teal-700 shadow-sm'
                   : 'text-slate-500'
               }`}
             >
@@ -183,7 +183,7 @@ export default function Auth({ initialMode = 'signup' }: AuthProps) {
             disabled={googleLoading || loading}
             className="w-full flex items-center justify-center gap-3 border border-slate-200 hover:bg-slate-50 disabled:opacity-60 py-3.5 rounded-xl font-semibold text-slate-700 transition"
           >
-            <span className="font-bold text-xl text-blue-600">G</span>
+            <span className="font-bold text-xl text-teal-700">G</span>
             {googleLoading
               ? 'Connecting to Google...'
               : 'Continue with Google'
