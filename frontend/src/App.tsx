@@ -663,9 +663,134 @@ function App() {
 
           {activeView === 'home' && (
             <section className="max-w-3xl mx-auto space-y-6">
-              <div className="flex items-center justify-between gap-3 flex-wrap"><div><p className="text-sm font-semibold text-blue-700">HEELING COMMUNITY</p><h1 className="text-3xl font-bold mt-1">Your Home Feed</h1><p className="text-slate-500 mt-2">See updates and conversations shared by the HEELING community.</p></div><button type="button" onClick={() => setActiveView('create-post')} className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white"><Plus size={17} /> Create post</button></div>
+              <div className="flex items-center justify-between gap-3 flex-wrap">
+                <div>
+                  <p className="text-sm font-semibold text-blue-700">HEELING COMMUNITY</p>
+                  <h1 className="text-3xl font-bold mt-1">Your Home Feed</h1>
+                  <p className="text-slate-500 mt-2">See updates and conversations shared by the HEELING community.</p>
+                </div>
+                <button type="button" onClick={() => setActiveView('create-post')} className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white">
+                  <Plus size={17} /> Create post
+                </button>
+              </div>
+
               {feedError && <div className="rounded-xl border border-red-100 bg-red-50 p-4 text-sm text-red-700">{feedError}</div>}
-              {feedLoading ? <div className="flex items-center gap-2 text-slate-500"><Loader2 size={18} className="animate-spin" /> Loading community updates...</div> : feedPosts.length ? <div className="space-y-4">{feedPosts.map(post => <article key={post.id} className="rounded-2xl border border-slate-200 bg-white p-5"><div className="flex items-start justify-between gap-3"><div><h2 className="font-bold">{post.author?.full_name || 'HEELING member'}</h2>{post.author?.username && <p className="text-xs text-slate-500">@{post.author.username}</p>}</div><span className="inline-flex items-center gap-1 text-xs text-slate-400"><Clock3 size={13} />{new Date(post.created_at).toLocaleString()}</span></div><p className="mt-4 whitespace-pre-wrap break-words leading-relaxed text-slate-700">{post.content}</p><div className="mt-5 border-t border-slate-100 pt-3 flex flex-wrap gap-2"><button type="button" disabled={likingPostId === post.id} onClick={() => togglePostLike(post)} className={'inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold ' + (post.likedByMe ? 'bg-blue-50 text-blue-700' : 'text-slate-500 hover:bg-slate-50')}><Heart size={17} fill={post.likedByMe ? 'currentColor' : 'none'} />{post.likedByMe ? 'Liked' : 'Like'} · {post.feed_post_likes?.[0]?.count || 0}</button><button type="button" onClick={() => commentsOpenPostId === post.id ? setCommentsOpenPostId(null) : loadPostComments(post.id)} className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-slate-500 hover:bg-slate-50"><MessageCircle size={17} />Comments · {post.feed_post_comments?.[0]?.count || 0}</button></div>{commentsOpenPostId === post.id && <div className="mt-3 border-t border-slate-100 pt-4 space-y-3"><h3 className="text-sm font-bold">Comments</h3>{commentsLoadingPostId === post.id ? <p className="text-sm text-slate-400">Loading comments...</p> : (commentsByPost[post.id] || []).length ? <div className="space-y-3">{commentsByPost[post.id].filter(comment => !comment.parent_comment_id).map(comment => <div key={comment.id} className="rounded-xl bg-slate-50 p-3"><div className="flex items-center gap-2"><button type="button" onClick={() => openMemberProfile(comment.author_id)} className="cursor-pointer rounded-md text-sm font-semibold text-blue-700 underline decoration-blue-200 underline-offset-2 hover:text-blue-900 hover:decoration-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 active:scale-[0.98] text-left" aria-label={`Open ${comment.author?.full_name || 'member'} profile`} title="Open profile">{comment.author?.full_name || 'HEELING member'}</button>{comment.author?.username && <span className="text-xs text-slate-400">@{comment.author.username}</span>}</div><p className="mt-1 whitespace-pre-wrap break-words text-sm text-slate-700">{comment.content}</p><p className="mt-1 text-[11px] text-slate-400">{new Date(comment.created_at).toLocaleString()}</p><button type="button" onClick={() => setReplyingToCommentId(replyingToCommentId === comment.id ? null : comment.id)} className="mt-2 text-xs font-semibold text-blue-700">Reply</button>{replyingToCommentId === comment.id && <form onSubmit={event => submitCommentReply(event, post.id, comment.id)} className="mt-2 flex gap-2"><input value={replyDrafts[comment.id] || ''} onChange={event => setReplyDrafts(current => ({ ...current, [comment.id]: event.target.value }))} maxLength={1000} placeholder="Write a reply..." className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500" /><button type="submit" disabled={commentSubmittingPostId === post.id || !(replyDrafts[comment.id] || '').trim()} className="rounded-xl bg-blue-600 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50">{commentSubmittingPostId === post.id ? 'Sending...' : 'Reply'}</button></form>}{commentsByPost[post.id].filter(reply => reply.parent_comment_id === comment.id).map(reply => <div key={reply.id} className="ml-5 mt-3 rounded-xl border-l-2 border-blue-200 bg-white p-3"><div className="flex items-center gap-2"><button type="button" onClick={() => openMemberProfile(reply.author_id)} className="cursor-pointer rounded-md text-sm font-semibold text-blue-700 underline decoration-blue-200 underline-offset-2 hover:text-blue-900 hover:decoration-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 active:scale-[0.98] text-left" aria-label={`Open ${reply.author?.full_name || 'member'} profile`} title="Open profile">{reply.author?.full_name || 'HEELING member'}</button>{reply.author?.username && <span className="text-xs text-slate-400">@{reply.author.username}</span>}</div><p className="mt-1 whitespace-pre-wrap break-words text-sm text-slate-700">{reply.content}</p><p className="mt-1 text-[11px] text-slate-400">{new Date(reply.created_at).toLocaleString()}</p></div>)}</div>)} : <p className="text-sm text-slate-400">No comments yet. Start the conversation.</p>}<form onSubmit={event => submitPostComment(event, post.id)} className="flex gap-2"><input value={commentDrafts[post.id] || ''} onChange={event => setCommentDrafts(current => ({ ...current, [post.id]: event.target.value }))} maxLength={1000} placeholder="Write a comment..." className="min-w-0 flex-1 rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-blue-500" /><button type="submit" disabled={commentSubmittingPostId === post.id || !(commentDrafts[post.id] || '').trim()} className="rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{commentSubmittingPostId === post.id ? 'Sending...' : 'Comment'}</button></form></div>}</article>)}</div> : <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center"><MessageCircle size={32} className="mx-auto text-slate-300" /><h2 className="mt-3 font-bold">Your feed is ready for its first post</h2><p className="mt-2 text-sm text-slate-500">When members publish public updates, they will appear here.</p></div>}
+
+              {feedLoading ? (
+                <div className="flex items-center gap-2 text-slate-500"><Loader2 size={18} className="animate-spin" /> Loading community updates...</div>
+              ) : feedPosts.length ? (
+                <div className="space-y-4">
+                  {feedPosts.map(post => (
+                    <article key={post.id} className="rounded-2xl border border-slate-200 bg-white p-5">
+                      <div className="flex items-start justify-between gap-3">
+                        <div>
+                          <h2 className="font-bold">{post.author?.full_name || 'HEELING member'}</h2>
+                          {post.author?.username && <p className="text-xs text-slate-500">@{post.author.username}</p>}
+                        </div>
+                        <span className="inline-flex items-center gap-1 text-xs text-slate-400"><Clock3 size={13} />{new Date(post.created_at).toLocaleString()}</span>
+                      </div>
+                      <p className="mt-4 whitespace-pre-wrap break-words leading-relaxed text-slate-700">{post.content}</p>
+
+                      <div className="mt-5 border-t border-slate-100 pt-3 flex flex-wrap gap-2">
+                        <button type="button" disabled={likingPostId === post.id} onClick={() => togglePostLike(post)} className={'inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold ' + (post.likedByMe ? 'bg-blue-50 text-blue-700' : 'text-slate-500 hover:bg-slate-50')}>
+                          <Heart size={17} fill={post.likedByMe ? 'currentColor' : 'none'} />{post.likedByMe ? 'Liked' : 'Like'} · {post.feed_post_likes?.[0]?.count || 0}
+                        </button>
+                        <button type="button" onClick={() => commentsOpenPostId === post.id ? setCommentsOpenPostId(null) : loadPostComments(post.id)} className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-slate-500 hover:bg-slate-50">
+                          <MessageCircle size={17} />Comments · {post.feed_post_comments?.[0]?.count || 0}
+                        </button>
+                      </div>
+
+                      {commentsOpenPostId === post.id && (
+                        <div className="mt-3 border-t border-slate-100 pt-4 space-y-3">
+                          <h3 className="text-sm font-bold">Comments</h3>
+                          {commentsLoadingPostId === post.id ? (
+                            <p className="text-sm text-slate-400">Loading comments...</p>
+                          ) : (commentsByPost[post.id] || []).length ? (
+                            <div className="space-y-3">
+                              {(commentsByPost[post.id] || []).filter(comment => !comment.parent_comment_id).map(comment => (
+                                <div key={comment.id} className="rounded-xl bg-slate-50 p-3">
+                                  <div className="flex items-center gap-2">
+                                    <button
+                                      type="button"
+                                      onClick={() => openMemberProfile(comment.author_id)}
+                                      className="cursor-pointer rounded-md text-sm font-semibold text-blue-700 underline decoration-blue-200 underline-offset-2 hover:text-blue-900 hover:decoration-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 active:scale-[0.98] text-left"
+                                      aria-label={`Open ${comment.author?.full_name || 'member'} profile`}
+                                      title="Open profile"
+                                    >
+                                      {comment.author?.full_name || 'HEELING member'}
+                                    </button>
+                                    {comment.author?.username && <span className="text-xs text-slate-400">@{comment.author.username}</span>}
+                                  </div>
+                                  <p className="mt-1 whitespace-pre-wrap break-words text-sm text-slate-700">{comment.content}</p>
+                                  <p className="mt-1 text-[11px] text-slate-400">{new Date(comment.created_at).toLocaleString()}</p>
+
+                                  <button type="button" onClick={() => setReplyingToCommentId(replyingToCommentId === comment.id ? null : comment.id)} className="mt-2 text-xs font-semibold text-blue-700">
+                                    Reply
+                                  </button>
+                                  {replyingToCommentId === comment.id && (
+                                    <form onSubmit={event => submitCommentReply(event, post.id, comment.id)} className="mt-2 flex gap-2">
+                                      <input
+                                        value={replyDrafts[comment.id] || ''}
+                                        onChange={event => setReplyDrafts(current => ({ ...current, [comment.id]: event.target.value }))}
+                                        maxLength={1000}
+                                        placeholder="Write a reply..."
+                                        className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500"
+                                      />
+                                      <button type="submit" disabled={commentSubmittingPostId === post.id || !(replyDrafts[comment.id] || '').trim()} className="rounded-xl bg-blue-600 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50">
+                                        {commentSubmittingPostId === post.id ? 'Sending...' : 'Reply'}
+                                      </button>
+                                    </form>
+                                  )}
+
+                                  {(commentsByPost[post.id] || []).filter(reply => reply.parent_comment_id === comment.id).map(reply => (
+                                    <div key={reply.id} className="ml-5 mt-3 rounded-xl border-l-2 border-blue-200 bg-white p-3">
+                                      <div className="flex items-center gap-2">
+                                        <button
+                                          type="button"
+                                          onClick={() => openMemberProfile(reply.author_id)}
+                                          className="cursor-pointer rounded-md text-sm font-semibold text-blue-700 underline decoration-blue-200 underline-offset-2 hover:text-blue-900 hover:decoration-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 active:scale-[0.98] text-left"
+                                          aria-label={`Open ${reply.author?.full_name || 'member'} profile`}
+                                          title="Open profile"
+                                        >
+                                          {reply.author?.full_name || 'HEELING member'}
+                                        </button>
+                                        {reply.author?.username && <span className="text-xs text-slate-400">@{reply.author.username}</span>}
+                                      </div>
+                                      <p className="mt-1 whitespace-pre-wrap break-words text-sm text-slate-700">{reply.content}</p>
+                                      <p className="mt-1 text-[11px] text-slate-400">{new Date(reply.created_at).toLocaleString()}</p>
+                                    </div>
+                                  ))}
+                                </div>
+                              ))}
+                            </div>
+                          ) : (
+                            <p className="text-sm text-slate-400">No comments yet. Start the conversation.</p>
+                          )}
+
+                          <form onSubmit={event => submitPostComment(event, post.id)} className="flex gap-2">
+                            <input
+                              value={commentDrafts[post.id] || ''}
+                              onChange={event => setCommentDrafts(current => ({ ...current, [post.id]: event.target.value }))}
+                              maxLength={1000}
+                              placeholder="Write a comment..."
+                              className="min-w-0 flex-1 rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-blue-500"
+                            />
+                            <button type="submit" disabled={commentSubmittingPostId === post.id || !(commentDrafts[post.id] || '').trim()} className="rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
+                              {commentSubmittingPostId === post.id ? 'Sending...' : 'Comment'}
+                            </button>
+                          </form>
+                        </div>
+                      )}
+                    </article>
+                  ))}
+                </div>
+              ) : (
+                <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center">
+                  <MessageCircle size={32} className="mx-auto text-slate-300" />
+                  <h2 className="mt-3 font-bold">Your feed is ready for its first post</h2>
+                  <p className="mt-2 text-sm text-slate-500">When members publish public updates, they will appear here.</p>
+                </div>
+              )}
             </section>
           )}
 
