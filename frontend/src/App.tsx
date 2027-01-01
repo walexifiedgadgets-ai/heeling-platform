@@ -728,7 +728,6 @@ function App() {
             <div className="mx-auto grid max-w-lg grid-cols-4 gap-1">
               <button onClick={() => setActiveView('home')} className={`flex flex-col items-center justify-center gap-1 rounded-xl py-2 text-xs font-semibold ${activeView === 'home' ? 'text-teal-700' : 'text-slate-500'}`}><Home size={20} />Home</button>
               <button onClick={() => setActiveView('directory')} className={`flex flex-col items-center justify-center gap-1 rounded-xl py-2 text-xs font-semibold ${activeView === 'directory' ? 'text-teal-700' : 'text-slate-500'}`}><Globe2 size={20} />Discover</button>
-              <button onClick={() => setActiveView('create-post')} className={`flex flex-col items-center justify-center gap-1 rounded-xl py-2 text-xs font-semibold ${activeView === 'create-post' ? 'text-teal-700' : 'text-slate-500'}`}><Plus size={20} />Create</button>
               <button onClick={() => { setActiveView('messages'); setSelectedConversationId(null) }} className={`flex flex-col items-center justify-center gap-1 rounded-xl py-2 text-xs font-semibold ${activeView === 'messages' ? 'text-teal-700' : 'text-slate-500'}`}><MessageCircle size={20} />Messages</button>
               <button onClick={() => setActiveView('menu')} className={`flex flex-col items-center justify-center gap-1 rounded-xl py-2 text-xs font-semibold ${activeView === 'menu' || ['overview', 'identities', 'profile'].includes(activeView) ? 'text-teal-700' : 'text-slate-500'}`}><Menu size={20} />Menu</button>
             </div>
