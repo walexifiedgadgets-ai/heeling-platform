@@ -6,7 +6,7 @@ import { supabase } from './lib/supabase'
 import {
   Activity, ArrowRight, ShieldCheck, HeartPulse, Stethoscope,
   Building2, Users, MessageCircle, LogOut, UserCircle2,
-  LayoutDashboard, Settings, Save, Loader2, BriefcaseBusiness, Plus, Pencil, X, ArrowLeft, Search, Globe2, Home, Heart, Send, Clock3, Menu
+  LayoutDashboard, Settings, Save, Loader2, BriefcaseBusiness, Plus, Pencil, X, ArrowLeft, Search, Globe2, Home, Heart, Send, Clock3, Menu, Bell, CirclePlus
 } from 'lucide-react'
 
 interface ManagedIdentity {
@@ -118,6 +118,11 @@ function App() {
   const [directorySearch, setDirectorySearch] = useState('')
   const [directoryType, setDirectoryType] = useState('all')
   const [feedPosts, setFeedPosts] = useState<FeedPost[]>([])
+  const [statuses, setStatuses] = useState<any[]>([])
+  const [statusDraft, setStatusDraft] = useState('')
+  const [statusComposerOpen, setStatusComposerOpen] = useState(false)
+  const [statusPosting, setStatusPosting] = useState(false)
+  const [statusError, setStatusError] = useState('')
   const [feedLoading, setFeedLoading] = useState(false)
   const [feedError, setFeedError] = useState('')
   const [postDraft, setPostDraft] = useState('')
@@ -272,8 +277,32 @@ function App() {
       setFeedLoading(false)
     }
     loadFeed()
+    const loadStatuses = async () => {
+      const { data, error } = await supabase.from('member_statuses').select('id, author_id, content, created_at, expires_at, author:profiles!member_statuses_author_id_fkey(full_name, username)').gt('expires_at', new Date().toISOString()).order('created_at', { ascending: false })
+      if (!mounted) return
+      if (error) setStatusError(error.message)
+      else setStatuses(data || [])
+    }
+    loadStatuses()
     return () => { mounted = false }
   }, [session?.user.id, activeView])
+
+  async function publishStatus(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!session?.user || !statusDraft.trim() || statusPosting) return
+    setStatusPosting(true)
+    setStatusError('')
+    const { error } = await supabase.from('member_statuses').insert({ author_id: session.user.id, content: statusDraft.trim() })
+    if (error) setStatusError(error.message)
+    else {
+      setStatusDraft('')
+      setStatusComposerOpen(false)
+      const { data, error: loadError } = await supabase.from('member_statuses').select('id, author_id, content, created_at, expires_at, author:profiles!member_statuses_author_id_fkey(full_name, username)').gt('expires_at', new Date().toISOString()).order('created_at', { ascending: false })
+      if (loadError) setStatusError(loadError.message)
+      else setStatuses(data || [])
+    }
+    setStatusPosting(false)
+  }
 
   async function publishPost(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -703,15 +732,16 @@ function App() {
 
     return (
       <div className="min-h-screen bg-slate-50 text-slate-900">
-        <header className="bg-white border-b border-slate-100 px-5 py-4">
+        <header className="sticky top-0 z-40 bg-white border-b border-slate-100 px-5 py-4">
           <div className="max-w-6xl mx-auto flex items-center justify-between gap-4">
             <div className="flex items-center gap-2">
               <div className="bg-blue-600 text-white p-2 rounded-xl"><Activity size={23} /></div>
               <span className="text-2xl font-bold tracking-tight text-teal-700">HEELING</span>
             </div>
-            <button onClick={signOut} className="flex items-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-50">
-              <LogOut size={17} /> Sign out
-            </button>
+            <div className="flex items-center gap-2">
+              <button type="button" onClick={() => { setActiveView('messages'); setSelectedConversationId(null) }} aria-label="Open messages" className={`relative rounded-xl p-2.5 ${activeView === 'messages' ? 'bg-blue-50 text-blue-700' : 'text-slate-600 hover:bg-slate-50'}`}><MessageCircle size={22} /><span className="sr-only">Messages</span></button>
+              <button onClick={signOut} aria-label="Sign out" className="rounded-xl border border-slate-200 p-2.5 text-slate-600 hover:bg-slate-50"><LogOut size={17} /></button>
+            </div>
           </div>
         </header>
 
@@ -738,10 +768,10 @@ function App() {
 
           <nav className="md:hidden fixed inset-x-0 bottom-0 z-50 border-t border-slate-200 bg-white/95 backdrop-blur px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]" aria-label="Mobile navigation">
             <div className="mx-auto grid max-w-lg grid-cols-4 gap-1">
-              <button onClick={() => setActiveView('home')} className={`flex flex-col items-center justify-center gap-1 rounded-xl py-2 text-xs font-semibold ${activeView === 'home' ? 'text-teal-700' : 'text-slate-500'}`}><Home size={20} />Home</button>
-              <button onClick={() => setActiveView('directory')} className={`flex flex-col items-center justify-center gap-1 rounded-xl py-2 text-xs font-semibold ${activeView === 'directory' ? 'text-teal-700' : 'text-slate-500'}`}><Globe2 size={20} />Discover</button>
-              <button onClick={() => { setActiveView('messages'); setSelectedConversationId(null) }} className={`flex flex-col items-center justify-center gap-1 rounded-xl py-2 text-xs font-semibold ${activeView === 'messages' ? 'text-teal-700' : 'text-slate-500'}`}><MessageCircle size={20} />Messages</button>
-              <button onClick={() => setActiveView('menu')} className={`flex flex-col items-center justify-center gap-1 rounded-xl py-2 text-xs font-semibold ${activeView === 'menu' || ['overview', 'identities', 'profile'].includes(activeView) ? 'text-teal-700' : 'text-slate-500'}`}><Menu size={20} />Menu</button>
+              <button onClick={() => setActiveView('home')} className={`flex flex-col items-center justify-center gap-1 rounded-xl py-2 text-xs font-semibold ${activeView === 'home' ? 'text-blue-700' : 'text-slate-500'}`}><Home size={20} />Home</button>
+              <button onClick={() => setActiveView('directory')} className={`flex flex-col items-center justify-center gap-1 rounded-xl py-2 text-xs font-semibold ${activeView === 'directory' ? 'text-blue-700' : 'text-slate-500'}`}><Globe2 size={20} />Discover</button>
+              <button onClick={() => setActiveView('health-assistant')} className={`flex flex-col items-center justify-center gap-1 rounded-xl py-2 text-xs font-semibold ${activeView === 'health-assistant' ? 'text-blue-700' : 'text-slate-500'}`}><HeartPulse size={20} />Health</button>
+              <button onClick={() => setActiveView('menu')} className={`flex flex-col items-center justify-center gap-1 rounded-xl py-2 text-xs font-semibold ${activeView === 'menu' || ['overview', 'identities', 'profile'].includes(activeView) ? 'text-blue-700' : 'text-slate-500'}`}><Menu size={20} />Menu</button>
             </div>
           </nav>
 
@@ -867,16 +897,22 @@ function App() {
 
           {activeView === 'home' && (
             <section className="max-w-3xl mx-auto space-y-6">
-              <div className="flex items-center justify-between gap-3 flex-wrap">
-                <div>
-                  <p className="text-sm font-semibold text-teal-700">HEELING COMMUNITY</p>
-                  <h1 className="text-3xl font-bold mt-1">Your Home Feed</h1>
-                  <p className="text-slate-500 mt-2">See updates and conversations shared by the HEELING community.</p>
-                </div>
-                <button type="button" onClick={() => setActiveView('create-post')} className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white">
-                  <Plus size={17} /> Create post
-                </button>
+              <div className="flex items-center justify-between gap-3">
+                <div><p className="text-sm font-semibold text-blue-700">HEELING COMMUNITY</p><h1 className="text-2xl font-bold mt-1">Home</h1></div>
+                <button type="button" onClick={() => setActiveView('create-post')} className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-600">Create post</button>
               </div>
+
+              <button type="button" onClick={() => setActiveView('create-post')} className="flex w-full items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-sm"><div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-50 text-blue-700"><UserCircle2 size={25} /></div><span className="flex-1 rounded-full bg-slate-50 px-4 py-3 text-sm text-slate-500">What's on your mind?</span><Plus size={20} className="text-blue-600" /></button>
+
+              <section className="rounded-2xl border border-slate-200 bg-white p-4">
+                <div className="mb-3 flex items-center justify-between"><h2 className="font-bold">Status</h2><span className="text-xs text-slate-400">Disappears after 24 hours</span></div>
+                <div className="flex gap-3 overflow-x-auto pb-2">
+                  <button type="button" onClick={() => setStatusComposerOpen(value => !value)} className="flex w-28 shrink-0 flex-col items-center gap-2 rounded-xl border border-blue-100 bg-blue-50 p-3 text-center"><span className="flex h-12 w-12 items-center justify-center rounded-full bg-blue-600 text-white"><CirclePlus size={25} /></span><span className="text-xs font-semibold text-blue-700">Create status</span></button>
+                  {statuses.map(status => <button type="button" key={status.id} onClick={() => setStatusError(`${status.author?.full_name || 'Member'}: ${status.content}`)} className="flex w-28 shrink-0 flex-col items-center gap-2 rounded-xl border border-slate-200 p-3 text-center"><span className="flex h-12 w-12 items-center justify-center rounded-full border-2 border-blue-500 bg-blue-50 text-blue-700"><UserCircle2 size={27} /></span><span className="w-full truncate text-xs font-semibold">{status.author?.full_name || 'Member'}</span><span className="text-[10px] text-slate-400">Status</span></button>)}
+                </div>
+                {statusComposerOpen && <form onSubmit={publishStatus} className="mt-3 space-y-2 border-t border-slate-100 pt-3"><textarea value={statusDraft} onChange={event => setStatusDraft(event.target.value)} maxLength={500} rows={3} placeholder="Share a quick status update..." className="w-full rounded-xl border border-slate-200 p-3 text-sm outline-none focus:border-blue-500" /><div className="flex items-center justify-between"><span className="text-xs text-slate-400">{statusDraft.length}/500</span><button type="submit" disabled={statusPosting || !statusDraft.trim()} className="rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{statusPosting ? 'Publishing...' : 'Share status'}</button></div></form>}
+                {statusError && <p className="mt-2 rounded-lg bg-blue-50 p-2 text-sm text-blue-800">{statusError}</p>}
+              </section>
 
               {feedError && <div className="rounded-xl border border-red-100 bg-red-50 p-4 text-sm text-red-700">{feedError}</div>}
 
