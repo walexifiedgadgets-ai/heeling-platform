@@ -370,7 +370,7 @@ function App() {
       const { error } = await supabase.from('member_connections').update({ status: 'accepted', updated_at: new Date().toISOString() }).eq('id', memberConnection.id)
       if (error) setMemberProfileError(error.message)
       else setMemberConnection({ ...memberConnection, status: 'accepted' })
-    } else if (!memberConnection || memberConnection.status === 'declined') {
+    } else if (!memberConnection) {
       const { data, error } = await supabase.from('member_connections').insert({
         requester_id: session.user.id, recipient_id: selectedMemberProfile.id
       }).select('id, requester_id, recipient_id, status').single()
