@@ -305,12 +305,24 @@ function App() {
     async function loadStatuses() {
       setStatusError('')
       const { data, error } = await supabase.from('member_statuses')
-        .select('id, author_id, content, created_at, expires_at, author:profiles!member_statuses_author_id_fkey(full_name, username)')
+        .select('id, author_id, content, created_at, expires_at')
         .gt('expires_at', new Date().toISOString())
         .order('created_at', { ascending: false })
       if (!mounted) return
-      if (error) setStatusError(error.message)
-      else setStatuses(data || [])
+      if (error) {
+        setStatusError(error.message)
+      } else {
+        const authorIds = [...new Set((data || []).map(item => item.author_id))]
+        const { data: members, error: membersError } = authorIds.length
+          ? await supabase.from('public_member_profiles').select('id, full_name, username').in('id', authorIds)
+          : { data: [], error: null }
+        if (!mounted) return
+        if (membersError) setStatusError(membersError.message)
+        else {
+          const byId = new Map((members || []).map(member => [member.id, member]))
+          setStatuses((data || []).map(item => ({ ...item, author: byId.get(item.author_id) || null })))
+        }
+      }
     }
     loadStatuses()
     return () => { mounted = false }
@@ -326,9 +338,19 @@ function App() {
     else {
       setStatusDraft('')
       setStatusComposerOpen(false)
-      const { data, error: loadError } = await supabase.from('member_statuses').select('id, author_id, content, created_at, expires_at, author:profiles!member_statuses_author_id_fkey(full_name, username)').gt('expires_at', new Date().toISOString()).order('created_at', { ascending: false })
+      const { data, error: loadError } = await supabase.from('member_statuses').select('id, author_id, content, created_at, expires_at').gt('expires_at', new Date().toISOString()).order('created_at', { ascending: false })
       if (loadError) setStatusError(loadError.message)
-      else setStatuses(data || [])
+      else {
+        const authorIds = [...new Set((data || []).map(item => item.author_id))]
+        const { data: members, error: membersError } = authorIds.length
+          ? await supabase.from('public_member_profiles').select('id, full_name, username').in('id', authorIds)
+          : { data: [], error: null }
+        if (membersError) setStatusError(membersError.message)
+        else {
+          const byId = new Map((members || []).map(member => [member.id, member]))
+          setStatuses((data || []).map(item => ({ ...item, author: byId.get(item.author_id) || null })))
+        }
+      }
     }
     setStatusPosting(false)
   }
