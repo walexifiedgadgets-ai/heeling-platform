@@ -94,7 +94,7 @@ function App() {
   const [saving, setSaving] = useState(false)
   const [profileError, setProfileError] = useState('')
   const [profileMessage, setProfileMessage] = useState('')
-  const [activeView, setActiveView] = useState<'home' | 'create-post' | 'overview' | 'profile' | 'identities' | 'identity-detail' | 'directory' | 'menu' | 'member-profile' | 'messages'>('home')
+  const [activeView, setActiveView] = useState<'home' | 'create-post' | 'overview' | 'profile' | 'identities' | 'identity-detail' | 'directory' | 'menu' | 'member-profile' | 'messages' | 'health-assistant'>('home')
   const [identities, setIdentities] = useState<ManagedIdentity[]>([])
   const [identityName, setIdentityName] = useState('')
   const [identityType, setIdentityType] = useState<ManagedIdentity['identity_type']>('business')
@@ -760,9 +760,54 @@ function App() {
                   <button onClick={() => { setActiveView('messages'); setSelectedConversationId(null) }} className="flex items-center gap-3 rounded-xl bg-slate-50 p-4 text-left font-semibold hover:bg-teal-50"><MessageCircle className="text-teal-700" />Messages</button>
                 </div>
               </div>
-              <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-5">
-                <h2 className="text-sm font-bold">More healthcare services</h2>
-                <p className="mt-1 text-sm text-slate-500">Healthcare marketplace, appointments, messaging, health wallet and other services will be added here as each feature is built.</p>
+              <div className="rounded-2xl border border-slate-200 bg-white p-5">
+                <h2 className="mb-3 text-xs font-bold uppercase tracking-wider text-slate-400">Healthcare services</h2>
+                <button onClick={() => setActiveView('health-assistant')} className="flex w-full items-center gap-3 rounded-xl bg-teal-50 p-4 text-left hover:bg-teal-100">
+                  <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-white text-teal-700"><HeartPulse size={23} /></div>
+                  <div className="min-w-0 flex-1"><p className="font-semibold text-slate-900">Health Assistant</p><p className="mt-1 text-sm text-slate-500">Explore clear, general health information and prepare for care.</p></div>
+                  <ArrowRight className="text-teal-700" size={19} />
+                </button>
+                <p className="mt-3 text-xs text-slate-400">Appointments, marketplace and health wallet are planned for later phases.</p>
+              </div>
+            </section>
+          )}
+
+          {activeView === 'health-assistant' && (
+            <section className="mx-auto max-w-4xl space-y-6">
+              <button type="button" onClick={() => setActiveView('menu')} className="inline-flex items-center gap-2 text-sm font-semibold text-teal-700"><ArrowLeft size={17} /> Back to Menu</button>
+              <div className="rounded-3xl bg-gradient-to-br from-blue-600 to-blue-700 p-6 text-white md:p-9">
+                <div className="flex items-center gap-3"><div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/15"><HeartPulse size={27} /></div><span className="text-sm font-semibold text-blue-100">HEELING HEALTH INFORMATION</span></div>
+                <h1 className="mt-5 text-3xl font-bold md:text-4xl">Health Assistant</h1>
+                <p className="mt-3 max-w-2xl text-blue-50">A guided space to understand general health information and prepare for conversations with qualified healthcare professionals.</p>
+                <span className="mt-5 inline-flex rounded-full bg-white/15 px-3 py-1.5 text-xs font-semibold">Early access · Information only</span>
+              </div>
+              <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4">
+                <div className="flex items-center gap-2 font-semibold text-amber-900"><ShieldCheck size={18} /> Important health notice</div>
+                <p className="mt-2 text-sm leading-relaxed text-amber-900">This early version provides general educational guidance only. It does not diagnose conditions, interpret personal test results, recommend a personal treatment, or replace a healthcare professional. If you feel seriously unwell or need urgent help, contact local emergency services or a qualified healthcare professional.</p>
+              </div>
+              <div>
+                <h2 className="text-xl font-bold">Explore health topics</h2>
+                <p className="mt-1 text-sm text-slate-500">Choose a topic to see what this assistant is designed to help with.</p>
+                <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                  {[
+                    { title: 'Understanding symptoms', description: 'Learn general meanings of common symptoms and what information a clinician may ask about.', icon: Activity, detail: 'Symptoms can have many possible causes. A healthcare professional considers how they started, how long they have lasted, other symptoms, medical history and an examination. Keep a simple note of what you notice and when it happens, and share it with a qualified professional. Do not rely on an online tool to decide what condition you have.' },
+                    { title: 'Understanding test results', description: 'Learn what common terms and sections on laboratory reports mean.', icon: Search, detail: 'Laboratory reports often include a test name, result, unit and reference range. Reference ranges can differ between laboratories and do not tell the whole story on their own. A qualified healthcare professional should interpret your result in context. This early version does not review uploaded reports or personal medical results.' },
+                    { title: 'Medication information', description: 'Understand common medicine-label terms and why professional guidance matters.', icon: HeartPulse, detail: 'Medicine labels may include the medicine name, strength, directions, warnings, expiry date and storage instructions. Follow the instructions provided by your licensed healthcare professional and the official label. Ask a pharmacist or clinician if anything is unclear. Do not start, stop or change a medicine based on this page.' },
+                    { title: 'Preparing for an appointment', description: 'Organise questions and information to discuss with a healthcare professional.', icon: Stethoscope, detail: 'Before an appointment, consider writing down your main concern, when it began, questions you want answered, medicines you already take and any relevant reports to bring. Share information directly with your healthcare professional through an appropriate private channel.' }
+                  ].map(topic => {
+                    const Icon = topic.icon
+                    return <article key={topic.title} className="rounded-2xl border border-slate-200 bg-white p-5">
+                      <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-teal-50 text-teal-700"><Icon size={22} /></div>
+                      <h3 className="mt-4 font-bold">{topic.title}</h3>
+                      <p className="mt-2 text-sm leading-relaxed text-slate-500">{topic.description}</p>
+                      <p className="mt-4 rounded-xl bg-slate-50 p-3 text-sm leading-relaxed text-slate-700">{topic.detail}</p>
+                    </article>
+                  })}
+                </div>
+              </div>
+              <div className="rounded-2xl border border-slate-200 bg-white p-5">
+                <h2 className="font-bold">Privacy reminder</h2>
+                <p className="mt-2 text-sm leading-relaxed text-slate-500">Do not enter names, contact details, medical records, test results or other sensitive personal health information into this early-access page. No health conversation is being sent to an AI service or saved by this feature.</p>
               </div>
             </section>
           )}
