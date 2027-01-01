@@ -193,7 +193,7 @@ function App() {
 
     let mounted = true
     const user = session.user
-    const metadataName = user.user_metadata?.full_name || user.user_metadata?.name || ''
+    const metadataName = user.user_metadata?.full_name || user.user_metadata?.name || user.email?.split('@')[0] || ''
 
     async function loadProfile() {
       setProfileLoading(true)
@@ -211,7 +211,19 @@ function App() {
         setProfileError(`Could not load your HEELING profile (database code: ${error.code || 'unknown'}): ${error.message}`)
         setProfile(emptyProfile(user.id, metadataName))
       } else if (data) {
-        setProfile(data as Profile)
+        // Repair older accounts whose profile row exists but has no display name.
+        if (!data.full_name?.trim() && metadataName) {
+          const { data: repairedProfile, error: repairError } = await supabase
+            .from('profiles')
+            .update({ full_name: metadataName })
+            .eq('id', user.id)
+            .select('id, full_name, username, phone_number, country, location, bio')
+            .maybeSingle()
+          if (!mounted) return
+          setProfile((!repairError && repairedProfile ? repairedProfile : { ...data, full_name: metadataName }) as Profile)
+        } else {
+          setProfile(data as Profile)
+        }
       } else {
         const initialProfile = emptyProfile(user.id, metadataName)
         const { error: insertError } = await supabase.from('profiles').insert(initialProfile)
@@ -1023,7 +1035,7 @@ function App() {
                     <article key={post.id} className="rounded-2xl border border-slate-200 bg-white p-5">
                       <div className="flex items-start justify-between gap-3">
                         <div>
-                          <h2 className="font-bold">{post.author?.full_name || 'HEELING member'}</h2>
+                          <h2 className="font-bold">{post.author?.full_name?.trim() || post.author?.username || 'HEELING member'}</h2>
                           {post.author?.username && <p className="text-xs text-slate-500">@{post.author.username}</p>}
                         </div>
                         <span className="inline-flex items-center gap-1 text-xs text-slate-400"><Clock3 size={13} />{new Date(post.created_at).toLocaleString()}</span>
