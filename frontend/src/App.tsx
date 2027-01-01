@@ -1035,7 +1035,7 @@ function App() {
                     <article key={post.id} className="rounded-2xl border border-slate-200 bg-white p-5">
                       <div className="flex items-start justify-between gap-3">
                         <div>
-                          <h2 className="font-bold">{post.author?.full_name?.trim() || post.author?.username || 'HEELING member'}</h2>
+                          <h2 className="font-bold">{post.author?.full_name?.trim() || (post.author_id === session?.user.id ? displayName : post.author?.username) || 'HEELING member'}</h2>
                           {post.author?.username && <p className="text-xs text-slate-500">@{post.author.username}</p>}
                         </div>
                         <span className="inline-flex items-center gap-1 text-xs text-slate-400"><Clock3 size={13} />{new Date(post.created_at).toLocaleString()}</span>
