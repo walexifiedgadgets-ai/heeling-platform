@@ -94,7 +94,11 @@ function App() {
   const [saving, setSaving] = useState(false)
   const [profileError, setProfileError] = useState('')
   const [profileMessage, setProfileMessage] = useState('')
-  const [activeView, setActiveView] = useState<'home' | 'create-post' | 'overview' | 'profile' | 'identities' | 'identity-detail' | 'directory' | 'menu' | 'member-profile' | 'messages' | 'health-assistant'>('home')
+  const [activeView, setActiveView] = useState<'home' | 'create-post' | 'overview' | 'profile' | 'identities' | 'identity-detail' | 'directory' | 'menu' | 'member-profile' | 'messages' | 'health-assistant'>(() => {
+    const savedView = window.localStorage.getItem('heeling-active-view')
+    const restorableViews = ['home', 'create-post', 'overview', 'profile', 'identities', 'directory', 'menu', 'messages', 'health-assistant']
+    return restorableViews.includes(savedView || '') ? savedView as 'home' | 'create-post' | 'overview' | 'profile' | 'identities' | 'directory' | 'menu' | 'messages' | 'health-assistant' : 'home'
+  })
   const [identities, setIdentities] = useState<ManagedIdentity[]>([])
   const [identityName, setIdentityName] = useState('')
   const [identityType, setIdentityType] = useState<ManagedIdentity['identity_type']>('business')
@@ -139,6 +143,14 @@ function App() {
   const [messageSending, setMessageSending] = useState(false)
   const [startingMessage, setStartingMessage] = useState(false)
   const [messageTab, setMessageTab] = useState<'inbox' | 'requests'>('inbox')
+
+  useEffect(() => {
+    const transientViews = ['identity-detail', 'member-profile']
+    if (!transientViews.includes(activeView)) {
+      window.localStorage.setItem('heeling-active-view', activeView)
+    }
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
+  }, [activeView])
 
   useEffect(() => {
     let mounted = true
