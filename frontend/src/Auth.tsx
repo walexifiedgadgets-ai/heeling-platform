@@ -38,7 +38,10 @@ export default function Auth({ initialMode = 'signup' }: AuthProps) {
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
-        redirectTo: window.location.origin
+        redirectTo: window.location.origin,
+        queryParams: {
+          prompt: 'select_account'
+        }
       }
     })
 
@@ -87,7 +90,7 @@ export default function Auth({ initialMode = 'signup' }: AuthProps) {
         if (error) throw error
 
         setMessage(
-          'Account registration submitted. Check your email for a verification link.'
+          'Your HEELING account has been created successfully. Check your Gmail inbox and open the verification link to activate your account.'
         )
       } else {
         const { error } = await supabase.auth.signInWithPassword({
@@ -307,8 +310,19 @@ export default function Auth({ initialMode = 'signup' }: AuthProps) {
             )}
 
             {message && (
-              <div className="bg-green-50 text-green-700 p-3 rounded-xl text-sm">
-                {message}
+              <div className="bg-green-50 text-green-700 p-4 rounded-xl text-sm space-y-3">
+                <p className="font-semibold">Success!</p>
+                <p>{message}</p>
+                {mode === 'signup' && (
+                  <a
+                    href="https://mail.google.com/"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex rounded-lg bg-blue-600 px-4 py-2 font-semibold text-white"
+                  >
+                    Open Gmail
+                  </a>
+                )}
               </div>
             )}
 
