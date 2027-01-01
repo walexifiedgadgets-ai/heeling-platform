@@ -94,7 +94,7 @@ function App() {
   const [saving, setSaving] = useState(false)
   const [profileError, setProfileError] = useState('')
   const [profileMessage, setProfileMessage] = useState('')
-  const [activeView, setActiveView] = useState<'home' | 'create-post' | 'overview' | 'profile' | 'identities' | 'identity-detail' | 'directory' | 'menu' | 'member-profile'>('home')
+  const [activeView, setActiveView] = useState<'home' | 'create-post' | 'overview' | 'profile' | 'identities' | 'identity-detail' | 'directory' | 'menu' | 'member-profile' | 'messages'>('home')
   const [identities, setIdentities] = useState<ManagedIdentity[]>([])
   const [identityName, setIdentityName] = useState('')
   const [identityType, setIdentityType] = useState<ManagedIdentity['identity_type']>('business')
@@ -129,6 +129,16 @@ function App() {
   const [selectedMemberProfile, setSelectedMemberProfile] = useState<PublicMemberProfile | null>(null)
   const [memberProfileLoading, setMemberProfileLoading] = useState(false)
   const [memberProfileError, setMemberProfileError] = useState('')
+  const [conversations, setConversations] = useState<any[]>([])
+  const [messages, setMessages] = useState<any[]>([])
+  const [selectedConversationId, setSelectedConversationId] = useState<string | null>(null)
+  const [messageDraft, setMessageDraft] = useState('')
+  const [messageUsername, setMessageUsername] = useState('')
+  const [messageError, setMessageError] = useState('')
+  const [messagesLoading, setMessagesLoading] = useState(false)
+  const [messageSending, setMessageSending] = useState(false)
+  const [startingMessage, setStartingMessage] = useState(false)
+  const [messageTab, setMessageTab] = useState<'inbox' | 'requests'>('inbox')
 
   useEffect(() => {
     let mounted = true
@@ -303,6 +313,100 @@ function App() {
     else setMemberProfileError('This member profile is not available.')
     setMemberProfileLoading(false)
   }
+
+  async function loadConversations() {
+    if (!session?.user) return
+    setMessagesLoading(true)
+    setMessageError('')
+    const { data, error } = await supabase.from('direct_conversations')
+      .select('id, requester_id, recipient_id, status, created_at')
+      .or(`requester_id.eq.${session.user.id},recipient_id.eq.${session.user.id}`)
+      .order('created_at', { ascending: false })
+    if (error) {
+      setMessageError(error.message)
+      setConversations([])
+      setMessagesLoading(false)
+      return
+    }
+    const rows = data || []
+    const otherIds = [...new Set(rows.map((row: any) => row.requester_id === session.user.id ? row.recipient_id : row.requester_id))]
+    let profileMap: Record<string, any> = {}
+    if (otherIds.length) {
+      const { data: people } = await supabase.from('public_member_profiles')
+        .select('id, full_name, username').in('id', otherIds)
+      profileMap = Object.fromEntries((people || []).map((person: any) => [person.id, person]))
+    }
+    setConversations(rows.map((row: any) => {
+      const otherId = row.requester_id === session.user.id ? row.recipient_id : row.requester_id
+      return { ...row, other: profileMap[otherId] || { id: otherId, full_name: 'HEELING member' } }
+    }))
+    setMessagesLoading(false)
+  }
+
+  async function openConversation(conversationId: string) {
+    setSelectedConversationId(conversationId)
+    setMessageError('')
+    const { data, error } = await supabase.from('direct_messages')
+      .select('id, conversation_id, sender_id, content, created_at')
+      .eq('conversation_id', conversationId).order('created_at', { ascending: true })
+    if (error) setMessageError(error.message)
+    else setMessages(data || [])
+  }
+
+  async function startConversation(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!messageUsername.trim() || startingMessage) return
+    setStartingMessage(true)
+    setMessageError('')
+    const username = messageUsername.trim().replace(/^@/, '')
+    const { data: person, error: personError } = await supabase.from('public_member_profiles')
+      .select('id, full_name, username').eq('username', username).maybeSingle()
+    if (personError || !person) {
+      setMessageError(personError?.message || 'No public member was found with that username.')
+      setStartingMessage(false)
+      return
+    }
+    const { data: conversationId, error } = await supabase.rpc('start_direct_conversation', { p_recipient_id: person.id })
+    if (error) setMessageError(error.message)
+    else {
+      setMessageUsername('')
+      await loadConversations()
+      await openConversation(conversationId)
+    }
+    setStartingMessage(false)
+  }
+
+  async function acceptMessageRequest(conversationId: string) {
+    const { error } = await supabase.rpc('accept_direct_conversation', { p_conversation_id: conversationId })
+    if (error) setMessageError(error.message)
+    else {
+      await loadConversations()
+      await openConversation(conversationId)
+    }
+  }
+
+  async function sendDirectMessage(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!session?.user || !selectedConversationId || !messageDraft.trim() || messageSending) return
+    setMessageSending(true)
+    setMessageError('')
+    const { error } = await supabase.from('direct_messages').insert({
+      conversation_id: selectedConversationId,
+      sender_id: session.user.id,
+      content: messageDraft.trim()
+    })
+    if (error) setMessageError(error.message)
+    else {
+      setMessageDraft('')
+      await openConversation(selectedConversationId)
+      await loadConversations()
+    }
+    setMessageSending(false)
+  }
+
+  useEffect(() => {
+    if (activeView === 'messages' && session?.user) loadConversations()
+  }, [activeView, session?.user.id])
 
   async function loadPostComments(postId: string) {
     setCommentsOpenPostId(postId)
@@ -606,6 +710,7 @@ function App() {
               <div className="flex flex-wrap gap-3">
                 <button onClick={() => setActiveView('home')} className={'flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold ' + (activeView === 'home' ? 'bg-blue-600 text-white' : 'bg-white border border-slate-200 text-slate-600')}><Home size={17} /> Home</button>
                 <button onClick={() => setActiveView('directory')} className={`flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold ${activeView === 'directory' ? 'bg-blue-600 text-white' : 'bg-white border border-slate-200 text-slate-600'}`}><Globe2 size={17} /> Public directory</button>
+                <button onClick={() => { setActiveView('messages'); setSelectedConversationId(null) }} className={`flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold ${activeView === 'messages' ? 'bg-blue-600 text-white' : 'bg-white border border-slate-200 text-slate-600'}`}><MessageCircle size={17} /> Messages</button>
                 <button onClick={() => setActiveView('create-post')} className={'flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold ' + (activeView === 'create-post' ? 'bg-blue-600 text-white' : 'bg-white border border-slate-200 text-slate-600')}><Plus size={17} /> Create post</button>
               </div>
             </div>
@@ -624,6 +729,7 @@ function App() {
               <button onClick={() => setActiveView('home')} className={`flex flex-col items-center justify-center gap-1 rounded-xl py-2 text-xs font-semibold ${activeView === 'home' ? 'text-teal-700' : 'text-slate-500'}`}><Home size={20} />Home</button>
               <button onClick={() => setActiveView('directory')} className={`flex flex-col items-center justify-center gap-1 rounded-xl py-2 text-xs font-semibold ${activeView === 'directory' ? 'text-teal-700' : 'text-slate-500'}`}><Globe2 size={20} />Discover</button>
               <button onClick={() => setActiveView('create-post')} className={`flex flex-col items-center justify-center gap-1 rounded-xl py-2 text-xs font-semibold ${activeView === 'create-post' ? 'text-teal-700' : 'text-slate-500'}`}><Plus size={20} />Create</button>
+              <button onClick={() => { setActiveView('messages'); setSelectedConversationId(null) }} className={`flex flex-col items-center justify-center gap-1 rounded-xl py-2 text-xs font-semibold ${activeView === 'messages' ? 'text-teal-700' : 'text-slate-500'}`}><MessageCircle size={20} />Messages</button>
               <button onClick={() => setActiveView('menu')} className={`flex flex-col items-center justify-center gap-1 rounded-xl py-2 text-xs font-semibold ${activeView === 'menu' || ['overview', 'identities', 'profile'].includes(activeView) ? 'text-teal-700' : 'text-slate-500'}`}><Menu size={20} />Menu</button>
             </div>
           </nav>
@@ -652,12 +758,54 @@ function App() {
                   <button onClick={() => setActiveView('home')} className="flex items-center gap-3 rounded-xl bg-slate-50 p-4 text-left font-semibold hover:bg-teal-50"><Home className="text-teal-700" />Home feed</button>
                   <button onClick={() => setActiveView('create-post')} className="flex items-center gap-3 rounded-xl bg-slate-50 p-4 text-left font-semibold hover:bg-teal-50"><Plus className="text-teal-700" />Create post</button>
                   <button onClick={() => setActiveView('directory')} className="flex items-center gap-3 rounded-xl bg-slate-50 p-4 text-left font-semibold hover:bg-teal-50"><Globe2 className="text-teal-700" />Public directory</button>
+                  <button onClick={() => { setActiveView('messages'); setSelectedConversationId(null) }} className="flex items-center gap-3 rounded-xl bg-slate-50 p-4 text-left font-semibold hover:bg-teal-50"><MessageCircle className="text-teal-700" />Messages</button>
                 </div>
               </div>
               <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-5">
                 <h2 className="text-sm font-bold">More healthcare services</h2>
                 <p className="mt-1 text-sm text-slate-500">Healthcare marketplace, appointments, messaging, health wallet and other services will be added here as each feature is built.</p>
               </div>
+            </section>
+          )}
+
+          {activeView === 'messages' && (
+            <section className="mx-auto max-w-5xl space-y-5">
+              <div><p className="text-sm font-semibold text-teal-700">PRIVATE COMMUNICATION</p><h1 className="mt-1 text-3xl font-bold">Messages</h1><p className="mt-2 text-sm text-slate-500">Start a private conversation with another HEELING member. New conversations arrive as message requests.</p></div>
+              <form onSubmit={startConversation} className="flex flex-col gap-2 rounded-2xl border border-slate-200 bg-white p-4 sm:flex-row">
+                <input value={messageUsername} onChange={event => setMessageUsername(event.target.value)} placeholder="Enter a member's username" className="min-w-0 flex-1 rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-blue-500" />
+                <button type="submit" disabled={startingMessage || !messageUsername.trim()} className="rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white disabled:opacity-50">{startingMessage ? 'Starting...' : 'New message'}</button>
+              </form>
+              {messageError && <div className="rounded-xl border border-red-100 bg-red-50 p-3 text-sm text-red-700">{messageError}</div>}
+              <div className="grid gap-4 md:grid-cols-[minmax(220px,0.85fr)_minmax(0,1.5fr)]">
+                <aside className="rounded-2xl border border-slate-200 bg-white p-3">
+                  <div className="mb-3 grid grid-cols-2 gap-2">
+                    <button type="button" onClick={() => setMessageTab('inbox')} className={`rounded-lg px-3 py-2 text-sm font-semibold ${messageTab === 'inbox' ? 'bg-blue-600 text-white' : 'bg-slate-50 text-slate-600'}`}>Inbox</button>
+                    <button type="button" onClick={() => setMessageTab('requests')} className={`rounded-lg px-3 py-2 text-sm font-semibold ${messageTab === 'requests' ? 'bg-blue-600 text-white' : 'bg-slate-50 text-slate-600'}`}>Requests</button>
+                  </div>
+                  <div className="space-y-2">
+                    {messagesLoading ? <p className="p-3 text-sm text-slate-400">Loading conversations...</p> : conversations.filter(item => messageTab === 'requests' ? item.status === 'pending' && item.recipient_id === session?.user.id : item.status === 'accepted' || (item.requester_id === session?.user.id && item.status === 'pending')).map(item => (
+                      <button key={item.id} type="button" onClick={() => openConversation(item.id)} className={`w-full rounded-xl p-3 text-left ${selectedConversationId === item.id ? 'bg-teal-50' : 'bg-slate-50 hover:bg-slate-100'}`}>
+                        <p className="text-sm font-semibold">{item.other?.full_name || 'HEELING member'}</p>
+                        <p className="mt-1 text-xs text-slate-400">{item.status === 'pending' ? 'Message request' : 'Conversation'}</p>
+                      </button>
+                    ))}
+                    {!messagesLoading && !conversations.some(item => messageTab === 'requests' ? item.status === 'pending' && item.recipient_id === session?.user.id : item.status === 'accepted' || (item.requester_id === session?.user.id && item.status === 'pending')) && <p className="p-3 text-sm text-slate-400">{messageTab === 'requests' ? 'No message requests.' : 'No conversations yet.'}</p>}
+                  </div>
+                </aside>
+                <div className="flex min-h-[420px] flex-col rounded-2xl border border-slate-200 bg-white p-4">
+                  {selectedConversationId ? (() => {
+                    const conversation = conversations.find(item => item.id === selectedConversationId)
+                    const incomingPending = conversation?.status === 'pending' && conversation?.recipient_id === session?.user.id
+                    return <><div className="border-b border-slate-100 pb-3"><h2 className="font-bold">{conversation?.other?.full_name || 'Conversation'}</h2><p className="text-xs text-slate-400">{incomingPending ? 'Message request — accept to reply' : conversation?.status === 'pending' ? 'Waiting for the member to accept your request' : 'Private conversation'}</p></div>
+                      <div className="flex-1 space-y-3 overflow-y-auto py-4">
+                        {messages.map(message => <div key={message.id} className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm ${message.sender_id === session?.user.id ? 'ml-auto bg-blue-600 text-white' : 'bg-slate-100 text-slate-700'}`}><p className="whitespace-pre-wrap break-words">{message.content}</p><p className={`mt-1 text-[10px] ${message.sender_id === session?.user.id ? 'text-blue-100' : 'text-slate-400'}`}>{new Date(message.created_at).toLocaleString()}</p></div>)}
+                      </div>
+                      {incomingPending ? <button type="button" onClick={() => acceptMessageRequest(selectedConversationId)} className="rounded-xl bg-teal-700 px-5 py-3 text-sm font-semibold text-white">Accept message request</button> : conversation?.status === 'pending' ? <p className="border-t border-slate-100 pt-3 text-sm text-slate-400">Your request has been sent. You can send another message after it is accepted.</p> : <form onSubmit={sendDirectMessage} className="flex gap-2 border-t border-slate-100 pt-3"><input value={messageDraft} onChange={event => setMessageDraft(event.target.value)} maxLength={2000} placeholder="Write a message..." className="min-w-0 flex-1 rounded-xl border border-slate-200 px-3 py-3 text-sm outline-none focus:border-blue-500" /><button type="submit" disabled={messageSending || !messageDraft.trim()} className="rounded-xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white disabled:opacity-50">{messageSending ? 'Sending...' : 'Send'}</button></form>}
+                    </>
+                  })() : <div className="flex flex-1 items-center justify-center text-center text-sm text-slate-400">Choose a conversation or start a new message.</div>}
+                </div>
+              </div>
+              <p className="text-xs text-slate-400">Messages are visible only to conversation participants. Avoid sharing private medical records here; clinical communication features require additional safeguards.</p>
             </section>
           )}
 
