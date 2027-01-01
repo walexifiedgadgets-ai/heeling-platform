@@ -138,6 +138,8 @@ function App() {
   const [selectedMemberProfile, setSelectedMemberProfile] = useState<PublicMemberProfile | null>(null)
   const [memberProfileLoading, setMemberProfileLoading] = useState(false)
   const [memberProfileError, setMemberProfileError] = useState('')
+  const [memberConnection, setMemberConnection] = useState<any>(null)
+  const [connectionBusy, setConnectionBusy] = useState(false)
   const [conversations, setConversations] = useState<any[]>([])
   const [messages, setMessages] = useState<any[]>([])
   const [selectedConversationId, setSelectedConversationId] = useState<string | null>(null)
@@ -343,6 +345,7 @@ function App() {
     setMemberProfileLoading(true)
     setMemberProfileError('')
     setSelectedMemberProfile(null)
+    setMemberConnection(null)
     setActiveView('member-profile')
     const { data, error } = await supabase
       .from('public_member_profiles')
@@ -352,7 +355,29 @@ function App() {
     if (error) setMemberProfileError(error.message)
     else if (data) setSelectedMemberProfile(data as PublicMemberProfile)
     else setMemberProfileError('This member profile is not available.')
+    const { data: connectionRows } = await supabase.from('member_connections')
+      .select('id, requester_id, recipient_id, status')
+      .or(`and(requester_id.eq.${session?.user.id},recipient_id.eq.${memberId}),and(requester_id.eq.${memberId},recipient_id.eq.${session?.user.id})`)
+    setMemberConnection(connectionRows?.[0] || null)
     setMemberProfileLoading(false)
+  }
+
+  async function connectWithMember() {
+    if (!session?.user || !selectedMemberProfile || connectionBusy) return
+    setConnectionBusy(true)
+    setMemberProfileError('')
+    if (memberConnection?.status === 'pending' && memberConnection.recipient_id === session.user.id) {
+      const { error } = await supabase.from('member_connections').update({ status: 'accepted', updated_at: new Date().toISOString() }).eq('id', memberConnection.id)
+      if (error) setMemberProfileError(error.message)
+      else setMemberConnection({ ...memberConnection, status: 'accepted' })
+    } else if (!memberConnection || memberConnection.status === 'declined') {
+      const { data, error } = await supabase.from('member_connections').insert({
+        requester_id: session.user.id, recipient_id: selectedMemberProfile.id
+      }).select('id, requester_id, recipient_id, status').single()
+      if (error) setMemberProfileError(error.message)
+      else setMemberConnection(data)
+    }
+    setConnectionBusy(false)
   }
 
   async function loadConversations() {
@@ -1286,6 +1311,12 @@ function App() {
                       <h1 className="text-2xl font-bold">{selectedMemberProfile.full_name || 'HEELING member'}</h1>
                       {selectedMemberProfile.username && <p className="mt-1 text-sm text-slate-500">@{selectedMemberProfile.username}</p>}
                     </div>
+                  </div>
+                  <div className="mt-5">
+                    {!memberConnection && <button type="button" onClick={connectWithMember} disabled={connectionBusy} className="rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{connectionBusy ? 'Please wait...' : 'Connect'}</button>}
+                    {memberConnection?.status === 'pending' && memberConnection.requester_id === session?.user.id && <span className="rounded-xl bg-blue-50 px-4 py-2.5 text-sm font-semibold text-blue-700">Connection request sent</span>}
+                    {memberConnection?.status === 'pending' && memberConnection.recipient_id === session?.user.id && <button type="button" onClick={connectWithMember} disabled={connectionBusy} className="rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{connectionBusy ? 'Please wait...' : 'Accept connection'}</button>}
+                    {memberConnection?.status === 'accepted' && <span className="rounded-xl bg-teal-50 px-4 py-2.5 text-sm font-semibold text-teal-700">Connected</span>}
                   </div>
                   <div className="mt-7 border-t border-slate-100 pt-5">
                     <h2 className="font-bold">About</h2>
