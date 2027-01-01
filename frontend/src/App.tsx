@@ -591,7 +591,7 @@ function App() {
           <div className="max-w-6xl mx-auto flex items-center justify-between gap-4">
             <div className="flex items-center gap-2">
               <div className="bg-blue-600 text-white p-2 rounded-xl"><Activity size={23} /></div>
-              <span className="text-2xl font-bold tracking-tight text-blue-700">HEELING</span>
+              <span className="text-2xl font-bold tracking-tight text-teal-700">HEELING</span>
             </div>
             <button onClick={signOut} className="flex items-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-50">
               <LogOut size={17} /> Sign out
@@ -621,10 +621,10 @@ function App() {
 
           <nav className="md:hidden fixed inset-x-0 bottom-0 z-50 border-t border-slate-200 bg-white/95 backdrop-blur px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]" aria-label="Mobile navigation">
             <div className="mx-auto grid max-w-lg grid-cols-4 gap-1">
-              <button onClick={() => setActiveView('home')} className={`flex flex-col items-center justify-center gap-1 rounded-xl py-2 text-xs font-semibold ${activeView === 'home' ? 'text-blue-700' : 'text-slate-500'}`}><Home size={20} />Home</button>
-              <button onClick={() => setActiveView('directory')} className={`flex flex-col items-center justify-center gap-1 rounded-xl py-2 text-xs font-semibold ${activeView === 'directory' ? 'text-blue-700' : 'text-slate-500'}`}><Globe2 size={20} />Discover</button>
-              <button onClick={() => setActiveView('create-post')} className={`flex flex-col items-center justify-center gap-1 rounded-xl py-2 text-xs font-semibold ${activeView === 'create-post' ? 'text-blue-700' : 'text-slate-500'}`}><Plus size={20} />Create</button>
-              <button onClick={() => setActiveView('menu')} className={`flex flex-col items-center justify-center gap-1 rounded-xl py-2 text-xs font-semibold ${activeView === 'menu' || ['overview', 'identities', 'profile'].includes(activeView) ? 'text-blue-700' : 'text-slate-500'}`}><Menu size={20} />Menu</button>
+              <button onClick={() => setActiveView('home')} className={`flex flex-col items-center justify-center gap-1 rounded-xl py-2 text-xs font-semibold ${activeView === 'home' ? 'text-teal-700' : 'text-slate-500'}`}><Home size={20} />Home</button>
+              <button onClick={() => setActiveView('directory')} className={`flex flex-col items-center justify-center gap-1 rounded-xl py-2 text-xs font-semibold ${activeView === 'directory' ? 'text-teal-700' : 'text-slate-500'}`}><Globe2 size={20} />Discover</button>
+              <button onClick={() => setActiveView('create-post')} className={`flex flex-col items-center justify-center gap-1 rounded-xl py-2 text-xs font-semibold ${activeView === 'create-post' ? 'text-teal-700' : 'text-slate-500'}`}><Plus size={20} />Create</button>
+              <button onClick={() => setActiveView('menu')} className={`flex flex-col items-center justify-center gap-1 rounded-xl py-2 text-xs font-semibold ${activeView === 'menu' || ['overview', 'identities', 'profile'].includes(activeView) ? 'text-teal-700' : 'text-slate-500'}`}><Menu size={20} />Menu</button>
             </div>
           </nav>
 
@@ -635,23 +635,23 @@ function App() {
           {activeView === 'menu' && (
             <section className="max-w-3xl mx-auto space-y-6">
               <div className="flex items-center gap-3">
-                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 text-blue-700"><Menu size={25} /></div>
-                <div><p className="text-sm font-semibold text-blue-700">HEELING NAVIGATION</p><h1 className="text-3xl font-bold">Menu</h1><p className="mt-1 text-sm text-slate-500">Explore your account and the HEELING community.</p></div>
+                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-teal-50 text-teal-700"><Menu size={25} /></div>
+                <div><p className="text-sm font-semibold text-teal-700">HEELING NAVIGATION</p><h1 className="text-3xl font-bold">Menu</h1><p className="mt-1 text-sm text-slate-500">Explore your account and the HEELING community.</p></div>
               </div>
               <div className="rounded-2xl border border-slate-200 bg-white p-5">
                 <h2 className="mb-3 text-xs font-bold uppercase tracking-wider text-slate-400">Your account</h2>
                 <div className="grid gap-3 sm:grid-cols-2">
-                  <button onClick={() => setActiveView('overview')} className="flex items-center gap-3 rounded-xl bg-slate-50 p-4 text-left font-semibold hover:bg-blue-50"><LayoutDashboard className="text-blue-600" />Overview</button>
-                  <button onClick={() => setActiveView('profile')} className="flex items-center gap-3 rounded-xl bg-slate-50 p-4 text-left font-semibold hover:bg-blue-50"><UserCircle2 className="text-blue-600" />Personal profile</button>
-                  <button onClick={() => setActiveView('identities')} className="flex items-center gap-3 rounded-xl bg-slate-50 p-4 text-left font-semibold hover:bg-blue-50"><BriefcaseBusiness className="text-blue-600" />My identities</button>
+                  <button onClick={() => setActiveView('overview')} className="flex items-center gap-3 rounded-xl bg-slate-50 p-4 text-left font-semibold hover:bg-teal-50"><LayoutDashboard className="text-teal-700" />Overview</button>
+                  <button onClick={() => setActiveView('profile')} className="flex items-center gap-3 rounded-xl bg-slate-50 p-4 text-left font-semibold hover:bg-teal-50"><UserCircle2 className="text-teal-700" />Personal profile</button>
+                  <button onClick={() => setActiveView('identities')} className="flex items-center gap-3 rounded-xl bg-slate-50 p-4 text-left font-semibold hover:bg-teal-50"><BriefcaseBusiness className="text-teal-700" />My identities</button>
                 </div>
               </div>
               <div className="rounded-2xl border border-slate-200 bg-white p-5">
                 <h2 className="mb-3 text-xs font-bold uppercase tracking-wider text-slate-400">Community</h2>
                 <div className="grid gap-3 sm:grid-cols-2">
-                  <button onClick={() => setActiveView('home')} className="flex items-center gap-3 rounded-xl bg-slate-50 p-4 text-left font-semibold hover:bg-blue-50"><Home className="text-blue-600" />Home feed</button>
-                  <button onClick={() => setActiveView('create-post')} className="flex items-center gap-3 rounded-xl bg-slate-50 p-4 text-left font-semibold hover:bg-blue-50"><Plus className="text-blue-600" />Create post</button>
-                  <button onClick={() => setActiveView('directory')} className="flex items-center gap-3 rounded-xl bg-slate-50 p-4 text-left font-semibold hover:bg-blue-50"><Globe2 className="text-blue-600" />Public directory</button>
+                  <button onClick={() => setActiveView('home')} className="flex items-center gap-3 rounded-xl bg-slate-50 p-4 text-left font-semibold hover:bg-teal-50"><Home className="text-teal-700" />Home feed</button>
+                  <button onClick={() => setActiveView('create-post')} className="flex items-center gap-3 rounded-xl bg-slate-50 p-4 text-left font-semibold hover:bg-teal-50"><Plus className="text-teal-700" />Create post</button>
+                  <button onClick={() => setActiveView('directory')} className="flex items-center gap-3 rounded-xl bg-slate-50 p-4 text-left font-semibold hover:bg-teal-50"><Globe2 className="text-teal-700" />Public directory</button>
                 </div>
               </div>
               <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-5">
@@ -665,7 +665,7 @@ function App() {
             <section className="max-w-3xl mx-auto space-y-6">
               <div className="flex items-center justify-between gap-3 flex-wrap">
                 <div>
-                  <p className="text-sm font-semibold text-blue-700">HEELING COMMUNITY</p>
+                  <p className="text-sm font-semibold text-teal-700">HEELING COMMUNITY</p>
                   <h1 className="text-3xl font-bold mt-1">Your Home Feed</h1>
                   <p className="text-slate-500 mt-2">See updates and conversations shared by the HEELING community.</p>
                 </div>
@@ -692,7 +692,7 @@ function App() {
                       <p className="mt-4 whitespace-pre-wrap break-words leading-relaxed text-slate-700">{post.content}</p>
 
                       <div className="mt-5 border-t border-slate-100 pt-3 flex flex-wrap gap-2">
-                        <button type="button" disabled={likingPostId === post.id} onClick={() => togglePostLike(post)} className={'inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold ' + (post.likedByMe ? 'bg-blue-50 text-blue-700' : 'text-slate-500 hover:bg-slate-50')}>
+                        <button type="button" disabled={likingPostId === post.id} onClick={() => togglePostLike(post)} className={'inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold ' + (post.likedByMe ? 'bg-teal-50 text-teal-700' : 'text-slate-500 hover:bg-slate-50')}>
                           <Heart size={17} fill={post.likedByMe ? 'currentColor' : 'none'} />{post.likedByMe ? 'Liked' : 'Like'} · {post.feed_post_likes?.[0]?.count || 0}
                         </button>
                         <button type="button" onClick={() => commentsOpenPostId === post.id ? setCommentsOpenPostId(null) : loadPostComments(post.id)} className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-slate-500 hover:bg-slate-50">
@@ -713,7 +713,7 @@ function App() {
                                     <button
                                       type="button"
                                       onClick={() => openMemberProfile(comment.author_id)}
-                                      className="cursor-pointer rounded-md text-sm font-semibold text-blue-700 underline decoration-blue-200 underline-offset-2 hover:text-blue-900 hover:decoration-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 active:scale-[0.98] text-left"
+                                      className="cursor-pointer rounded-md text-sm font-semibold text-teal-700 underline decoration-blue-200 underline-offset-2 hover:text-blue-900 hover:decoration-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 active:scale-[0.98] text-left"
                                       aria-label={`Open ${comment.author?.full_name || 'member'} profile`}
                                       title="Open profile"
                                     >
@@ -724,7 +724,7 @@ function App() {
                                   <p className="mt-1 whitespace-pre-wrap break-words text-sm text-slate-700">{comment.content}</p>
                                   <p className="mt-1 text-[11px] text-slate-400">{new Date(comment.created_at).toLocaleString()}</p>
 
-                                  <button type="button" onClick={() => setReplyingToCommentId(replyingToCommentId === comment.id ? null : comment.id)} className="mt-2 text-xs font-semibold text-blue-700">
+                                  <button type="button" onClick={() => setReplyingToCommentId(replyingToCommentId === comment.id ? null : comment.id)} className="mt-2 text-xs font-semibold text-teal-700">
                                     Reply
                                   </button>
                                   {replyingToCommentId === comment.id && (
@@ -748,7 +748,7 @@ function App() {
                                         <button
                                           type="button"
                                           onClick={() => openMemberProfile(reply.author_id)}
-                                          className="cursor-pointer rounded-md text-sm font-semibold text-blue-700 underline decoration-blue-200 underline-offset-2 hover:text-blue-900 hover:decoration-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 active:scale-[0.98] text-left"
+                                          className="cursor-pointer rounded-md text-sm font-semibold text-teal-700 underline decoration-blue-200 underline-offset-2 hover:text-blue-900 hover:decoration-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 active:scale-[0.98] text-left"
                                           aria-label={`Open ${reply.author?.full_name || 'member'} profile`}
                                           title="Open profile"
                                         >
@@ -796,7 +796,7 @@ function App() {
 
           {activeView === 'create-post' && (
             <section className="max-w-3xl mx-auto space-y-5">
-              <div><p className="text-sm font-semibold text-blue-700">HEELING COMMUNITY</p><h1 className="text-3xl font-bold mt-1">Create a post</h1><p className="text-slate-500 mt-2">Share an update with the HEELING community.</p></div>
+              <div><p className="text-sm font-semibold text-teal-700">HEELING COMMUNITY</p><h1 className="text-3xl font-bold mt-1">Create a post</h1><p className="text-slate-500 mt-2">Share an update with the HEELING community.</p></div>
               <form onSubmit={publishPost} className="bg-white border border-slate-200 rounded-2xl p-5 space-y-3">
                 <label htmlFor="post-content" className="font-semibold">What would you like to share?</label>
                 <textarea id="post-content" value={postDraft} onChange={event => setPostDraft(event.target.value)} maxLength={2000} rows={7} placeholder="Write a healthcare idea, question or community update..." className="w-full resize-y rounded-xl border border-slate-200 p-4 outline-none focus:border-blue-500" />
@@ -804,7 +804,7 @@ function App() {
                 <p className="text-xs text-slate-400">Keep posts respectful. Do not share private medical records or sensitive personal information.</p>
               </form>
               {feedError && <div className="rounded-xl border border-red-100 bg-red-50 p-4 text-sm text-red-700">{feedError}</div>}
-              <button type="button" onClick={() => setActiveView('home')} className="text-sm font-semibold text-blue-700">Back to Home Feed</button>
+              <button type="button" onClick={() => setActiveView('home')} className="text-sm font-semibold text-teal-700">Back to Home Feed</button>
             </section>
           )}
 
@@ -831,14 +831,14 @@ function App() {
                     const Icon = item.icon
                     return (
                       <button key={item.title} onClick={item.action || (() => setProfileMessage('This section is planned and will be activated in a future development phase.'))} className="text-left bg-white border border-slate-200 rounded-2xl p-6 hover:shadow-md transition">
-                        <div className="bg-blue-50 text-blue-600 w-11 h-11 rounded-xl flex items-center justify-center mb-4"><Icon size={22} /></div>
+                        <div className="bg-teal-50 text-teal-700 w-11 h-11 rounded-xl flex items-center justify-center mb-4"><Icon size={22} /></div>
                         <h3 className="font-bold text-lg mb-2">{item.title}</h3>
                         <p className="text-slate-500 text-sm leading-relaxed">{item.text}</p>
                       </button>
                     )
                   })}
                 </div>
-                {profileMessage && <p className="mt-4 text-sm text-blue-700">{profileMessage}</p>}
+                {profileMessage && <p className="mt-4 text-sm text-teal-700">{profileMessage}</p>}
               </section>
             </>
           )}
@@ -852,7 +852,7 @@ function App() {
             return (
               <section className="max-w-5xl space-y-6">
                 <div className="flex items-start gap-3">
-                  <div className="bg-blue-100 text-blue-700 rounded-2xl p-3"><Globe2 size={25} /></div>
+                  <div className="bg-teal-100 text-teal-700 rounded-2xl p-3"><Globe2 size={25} /></div>
                   <div><h1 className="text-2xl font-bold">Public identity directory</h1><p className="text-sm text-slate-500 mt-1">Discover people, professionals, businesses and healthcare organisations that have chosen to publish their profiles.</p></div>
                 </div>
                 <div className="bg-white border border-slate-200 rounded-2xl p-4 grid grid-cols-1 sm:grid-cols-[1fr_220px] gap-3">
@@ -860,7 +860,7 @@ function App() {
                   <select value={directoryType} onChange={event => setDirectoryType(event.target.value)} className="border border-slate-200 rounded-xl px-3 py-3 bg-white"><option value="all">All identity types</option><option value="professional">Professionals</option><option value="organisation">Organisations</option><option value="business">Businesses</option><option value="seller">Sellers</option><option value="personal">Personal profiles</option></select>
                 </div>
                 {directoryError && <div className="rounded-xl border border-red-100 bg-red-50 p-4 text-sm text-red-700">{directoryError}</div>}
-                {directoryLoading ? <div className="flex items-center gap-2 text-slate-500"><Loader2 size={18} className="animate-spin" /> Loading public identities...</div> : filtered.length ? <div className="grid grid-cols-1 md:grid-cols-2 gap-4">{filtered.map(item => <article key={item.id} className="bg-white border border-slate-200 rounded-2xl p-5"><div className="flex items-center justify-between gap-3"><span className="text-xs font-semibold uppercase tracking-wide text-blue-700 bg-blue-50 rounded-full px-3 py-1">{item.identity_type}</span><span className="text-xs text-green-700 bg-green-50 rounded-full px-3 py-1">Published</span></div><h2 className="text-xl font-bold mt-4">{item.display_name}</h2><p className="text-sm text-slate-600 mt-2 leading-relaxed">{item.description || 'No description provided.'}</p>{(item.location || item.country) && <p className="text-xs text-slate-500 mt-4">{[item.location, item.country].filter(Boolean).join(', ')}</p>}{item.website && <a href={item.website} target="_blank" rel="noreferrer" className="inline-flex mt-4 text-sm font-semibold text-blue-700 hover:underline">Visit website <ArrowRight size={15} className="ml-1" /></a>}</article>)}</div> : <div className="bg-white border border-dashed border-slate-300 rounded-2xl p-10 text-center"><Globe2 size={30} className="mx-auto text-slate-300" /><h2 className="font-bold mt-3">{publicIdentities.length ? 'No matching identities' : 'No published identities yet'}</h2><p className="text-sm text-slate-500 mt-2">{publicIdentities.length ? 'Try another search or identity type.' : 'Published profiles will appear here when their owners make them public.'}</p></div>}
+                {directoryLoading ? <div className="flex items-center gap-2 text-slate-500"><Loader2 size={18} className="animate-spin" /> Loading public identities...</div> : filtered.length ? <div className="grid grid-cols-1 md:grid-cols-2 gap-4">{filtered.map(item => <article key={item.id} className="bg-white border border-slate-200 rounded-2xl p-5"><div className="flex items-center justify-between gap-3"><span className="text-xs font-semibold uppercase tracking-wide text-teal-700 bg-teal-50 rounded-full px-3 py-1">{item.identity_type}</span><span className="text-xs text-green-700 bg-green-50 rounded-full px-3 py-1">Published</span></div><h2 className="text-xl font-bold mt-4">{item.display_name}</h2><p className="text-sm text-slate-600 mt-2 leading-relaxed">{item.description || 'No description provided.'}</p>{(item.location || item.country) && <p className="text-xs text-slate-500 mt-4">{[item.location, item.country].filter(Boolean).join(', ')}</p>}{item.website && <a href={item.website} target="_blank" rel="noreferrer" className="inline-flex mt-4 text-sm font-semibold text-teal-700 hover:underline">Visit website <ArrowRight size={15} className="ml-1" /></a>}</article>)}</div> : <div className="bg-white border border-dashed border-slate-300 rounded-2xl p-10 text-center"><Globe2 size={30} className="mx-auto text-slate-300" /><h2 className="font-bold mt-3">{publicIdentities.length ? 'No matching identities' : 'No published identities yet'}</h2><p className="text-sm text-slate-500 mt-2">{publicIdentities.length ? 'Try another search or identity type.' : 'Published profiles will appear here when their owners make them public.'}</p></div>}
                 <p className="text-xs text-slate-400">Only profiles marked public appear here. Private contact details and private images are not displayed. Publication does not mean an identity or credential has been verified.</p>
               </section>
             )
@@ -880,7 +880,7 @@ function App() {
                 {identities.map(identity => (
                   <div key={identity.id} className="bg-white border border-slate-200 rounded-2xl p-5">
                     <div className="flex items-center justify-between gap-3">
-                      <div className="bg-blue-50 text-blue-700 w-11 h-11 rounded-xl flex items-center justify-center"><BriefcaseBusiness size={21} /></div>
+                      <div className="bg-teal-50 text-teal-700 w-11 h-11 rounded-xl flex items-center justify-center"><BriefcaseBusiness size={21} /></div>
                       <span className={`text-xs font-semibold rounded-full px-3 py-1 ${identity.is_public ? 'bg-green-50 text-green-700' : 'bg-slate-100 text-slate-600'}`}>{identity.is_public ? 'Public' : 'Private'}</span>
                     </div>
                     {editingIdentityId === identity.id ? (
@@ -907,7 +907,7 @@ function App() {
                         <h2 className="font-bold text-lg mt-4">{identity.display_name}</h2>
                         <p className="text-sm text-slate-500 mt-1 capitalize">{identity.identity_type} identity</p>
                         <div className="mt-4 flex flex-wrap items-center gap-4">
-                          <button type="button" onClick={async () => { setSelectedIdentityId(identity.id); setIdentityDetails({ description: identity.description || '', contact_email: identity.contact_email || '', contact_phone: identity.contact_phone || '', website: identity.website || '', country: identity.country || 'Nigeria', location: identity.location || '' }); setIdentityImageUrl(''); if (identity.image_path) { const signed = await supabase.storage.from('identity-assets').createSignedUrl(identity.image_path, 3600); setIdentityImageUrl(signed.data?.signedUrl || '') }; setActiveView('identity-detail') }} className="inline-flex items-center gap-2 text-sm font-semibold text-blue-700 hover:text-blue-800">
+                          <button type="button" onClick={async () => { setSelectedIdentityId(identity.id); setIdentityDetails({ description: identity.description || '', contact_email: identity.contact_email || '', contact_phone: identity.contact_phone || '', website: identity.website || '', country: identity.country || 'Nigeria', location: identity.location || '' }); setIdentityImageUrl(''); if (identity.image_path) { const signed = await supabase.storage.from('identity-assets').createSignedUrl(identity.image_path, 3600); setIdentityImageUrl(signed.data?.signedUrl || '') }; setActiveView('identity-detail') }} className="inline-flex items-center gap-2 text-sm font-semibold text-teal-700 hover:text-blue-800">
                             View identity <ArrowRight size={15} />
                           </button>
                           <button type="button" onClick={() => beginEditIdentity(identity)} className="inline-flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-blue-800">
@@ -954,13 +954,13 @@ function App() {
                 <section className="max-w-3xl bg-white border border-slate-200 rounded-3xl p-7">
                   <h1 className="text-2xl font-bold">Identity not found</h1>
                   <p className="text-sm text-slate-500 mt-2">This identity may no longer be available in your account.</p>
-                  <button type="button" onClick={() => setActiveView('identities')} className="mt-5 inline-flex items-center gap-2 text-blue-700 font-semibold"><ArrowLeft size={17} /> Back to My identities</button>
+                  <button type="button" onClick={() => setActiveView('identities')} className="mt-5 inline-flex items-center gap-2 text-teal-700 font-semibold"><ArrowLeft size={17} /> Back to My identities</button>
                 </section>
               )
             }
             return (
               <section className="max-w-3xl space-y-5">
-                <button type="button" onClick={() => setActiveView('identities')} className="inline-flex items-center gap-2 text-sm font-semibold text-blue-700 hover:text-blue-800">
+                <button type="button" onClick={() => setActiveView('identities')} className="inline-flex items-center gap-2 text-sm font-semibold text-teal-700 hover:text-blue-800">
                   <ArrowLeft size={17} /> Back to My identities
                 </button>
                 <div className="bg-white border border-slate-200 rounded-3xl overflow-hidden">
@@ -989,7 +989,7 @@ function App() {
                       <div className="flex items-center gap-2 text-amber-800 font-semibold text-sm"><ShieldCheck size={17} /> Verification not completed</div>
                       <p className="text-sm text-amber-800/90 mt-2">This identity is not verified or publicly published. Professional credentials and organisation details will require separate checks before verification can be granted.</p>
                     </div>
-                    <div className="rounded-2xl border border-blue-100 bg-blue-50 p-5 space-y-3">
+                    <div className="rounded-2xl border border-teal-100 bg-teal-50 p-5 space-y-3">
                       <div className="flex items-center justify-between gap-3 flex-wrap">
                         <div>
                           <h2 className="font-bold text-lg">Publishing & visibility</h2>
@@ -1020,9 +1020,9 @@ function App() {
                     <div className="border-t border-slate-100 pt-6 space-y-3">
                       <h2 className="font-bold text-lg">Profile image or organisation logo</h2>
                       {identityImageUrl && <img src={identityImageUrl} alt="Identity profile" className="w-24 h-24 rounded-2xl object-cover border border-slate-200" />}
-                      <input type="file" accept="image/jpeg,image/png,image/webp" disabled={identityImageUploading} onChange={event => { const file = event.target.files?.[0]; if (file) uploadIdentityImage(file, selectedIdentity); event.currentTarget.value = '' }} className="block w-full text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-blue-50 file:px-4 file:py-2 file:font-semibold file:text-blue-700" />
+                      <input type="file" accept="image/jpeg,image/png,image/webp" disabled={identityImageUploading} onChange={event => { const file = event.target.files?.[0]; if (file) uploadIdentityImage(file, selectedIdentity); event.currentTarget.value = '' }} className="block w-full text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-teal-50 file:px-4 file:py-2 file:font-semibold file:text-teal-700" />
                       <p className="text-xs text-slate-400">JPG, PNG or WebP. Maximum 5 MB. Stored privately and visible only to the signed-in account in this development phase.</p>
-                      {identityImageUploading && <p className="text-sm text-blue-700">Uploading image...</p>}
+                      {identityImageUploading && <p className="text-sm text-teal-700">Uploading image...</p>}
                     </div>
                     <button type="button" onClick={() => { setActiveView('identities'); beginEditIdentity(selectedIdentity) }} className="inline-flex items-center gap-2 border border-slate-200 text-slate-700 rounded-xl px-5 py-3 font-semibold text-sm"><Pencil size={16} /> Edit identity name</button>
                   </div>
@@ -1033,7 +1033,7 @@ function App() {
 
           {activeView === 'member-profile' && (
             <section className="max-w-3xl mx-auto">
-              <button type="button" onClick={() => setActiveView('home')} className="mb-5 inline-flex items-center gap-2 text-sm font-semibold text-blue-700"><ArrowLeft size={17} /> Back to Home Feed</button>
+              <button type="button" onClick={() => setActiveView('home')} className="mb-5 inline-flex items-center gap-2 text-sm font-semibold text-teal-700"><ArrowLeft size={17} /> Back to Home Feed</button>
               {memberProfileLoading ? (
                 <div className="flex items-center gap-2 text-slate-500"><Loader2 size={18} className="animate-spin" /> Loading member profile...</div>
               ) : memberProfileError ? (
@@ -1041,7 +1041,7 @@ function App() {
               ) : selectedMemberProfile && (
                 <article className="rounded-3xl border border-slate-200 bg-white p-7">
                   <div className="flex items-center gap-4">
-                    <div className="flex h-16 w-16 items-center justify-center rounded-full bg-blue-50 text-blue-700"><UserCircle2 size={38} /></div>
+                    <div className="flex h-16 w-16 items-center justify-center rounded-full bg-teal-50 text-teal-700"><UserCircle2 size={38} /></div>
                     <div>
                       <h1 className="text-2xl font-bold">{selectedMemberProfile.full_name || 'HEELING member'}</h1>
                       {selectedMemberProfile.username && <p className="mt-1 text-sm text-slate-500">@{selectedMemberProfile.username}</p>}
@@ -1060,7 +1060,7 @@ function App() {
           {activeView === 'profile' && profile && (
             <section className="bg-white border border-slate-200 rounded-3xl p-6 md:p-9 max-w-3xl">
               <div className="mb-7">
-                <div className="bg-blue-50 text-blue-700 w-14 h-14 rounded-2xl flex items-center justify-center mb-4"><UserCircle2 size={30} /></div>
+                <div className="bg-teal-50 text-teal-700 w-14 h-14 rounded-2xl flex items-center justify-center mb-4"><UserCircle2 size={30} /></div>
                 <h1 className="text-2xl font-bold">Personal profile</h1>
                 <p className="text-slate-500 mt-2 text-sm">Manage the personal information connected to your HEELING account.</p>
               </div>
@@ -1121,7 +1121,7 @@ function App() {
   return (
     <div className="min-h-screen bg-white text-slate-900">
       <header className="flex items-center justify-between px-6 py-5 border-b border-slate-100">
-        <div className="flex items-center gap-2"><div className="bg-blue-600 text-white p-2 rounded-xl"><Activity size={24} /></div><span className="text-2xl font-bold tracking-tight text-blue-700">HEELING</span></div>
+        <div className="flex items-center gap-2"><div className="bg-blue-600 text-white p-2 rounded-xl"><Activity size={24} /></div><span className="text-2xl font-bold tracking-tight text-teal-700">HEELING</span></div>
         <div className="flex gap-3">
           <button onClick={() => setAuthMode('signin')} className="text-sm font-semibold text-slate-700">Sign in</button>
           <button onClick={() => setAuthMode('signup')} className="bg-blue-600 text-white px-4 py-2 rounded-xl text-sm font-semibold">Get started</button>
@@ -1129,8 +1129,8 @@ function App() {
       </header>
       <main>
         <section className="px-6 py-24 text-center bg-gradient-to-b from-blue-50 to-white">
-          <div className="inline-flex items-center gap-2 bg-blue-100 text-blue-700 px-4 py-2 rounded-full text-sm font-medium mb-8"><ShieldCheck size={16} />Healthcare, Connected.</div>
-          <h1 className="text-4xl md:text-6xl font-bold tracking-tight leading-tight max-w-4xl mx-auto">Healthcare is better<span className="block text-blue-600">when we're connected.</span></h1>
+          <div className="inline-flex items-center gap-2 bg-teal-100 text-teal-700 px-4 py-2 rounded-full text-sm font-medium mb-8"><ShieldCheck size={16} />Healthcare, Connected.</div>
+          <h1 className="text-4xl md:text-6xl font-bold tracking-tight leading-tight max-w-4xl mx-auto">Healthcare is better<span className="block text-teal-700">when we're connected.</span></h1>
           <p className="text-slate-600 text-lg max-w-2xl mx-auto mt-6 leading-relaxed">Discover healthcare services, connect with professionals, access trusted information and become part of a connected healthcare community.</p>
           <div className="flex flex-col sm:flex-row justify-center gap-4 mt-10">
             <button onClick={() => setAuthMode('signup')} className="bg-blue-600 hover:bg-blue-700 text-white px-8 py-4 rounded-xl font-semibold flex items-center justify-center gap-2">Create your account<ArrowRight size={18} /></button>
@@ -1139,7 +1139,7 @@ function App() {
           <p className="text-sm text-slate-400 mt-6">Starting in Nigeria. Built for the world.</p>
         </section>
         <section id="ecosystem" className="px-6 py-20 max-w-6xl mx-auto">
-          <div className="text-center mb-12"><p className="text-blue-600 font-semibold text-sm uppercase tracking-widest">One connected ecosystem</p><h2 className="text-3xl md:text-4xl font-bold mt-3">Everything healthcare, connected.</h2><p className="text-slate-500 mt-4 max-w-2xl mx-auto">Bringing people, professionals and healthcare organisations together in one digital environment.</p></div>
+          <div className="text-center mb-12"><p className="text-teal-700 font-semibold text-sm uppercase tracking-widest">One connected ecosystem</p><h2 className="text-3xl md:text-4xl font-bold mt-3">Everything healthcare, connected.</h2><p className="text-slate-500 mt-4 max-w-2xl mx-auto">Bringing people, professionals and healthcare organisations together in one digital environment.</p></div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {[
               { icon: Users, title: 'Personal Healthcare', text: 'A connected space for individuals and patients.' },
@@ -1150,11 +1150,11 @@ function App() {
               { icon: ShieldCheck, title: 'Trust & Verification', text: 'Support a more trustworthy healthcare environment.' }
             ].map(item => {
               const Icon = item.icon
-              return <div key={item.title} className="border border-slate-200 rounded-2xl p-7 hover:shadow-lg transition-shadow"><div className="bg-blue-50 text-blue-600 w-12 h-12 rounded-xl flex items-center justify-center mb-5"><Icon size={24} /></div><h3 className="font-bold text-lg mb-2">{item.title}</h3><p className="text-slate-500 leading-relaxed">{item.text}</p></div>
+              return <div key={item.title} className="border border-slate-200 rounded-2xl p-7 hover:shadow-lg transition-shadow"><div className="bg-teal-50 text-teal-700 w-12 h-12 rounded-xl flex items-center justify-center mb-5"><Icon size={24} /></div><h3 className="font-bold text-lg mb-2">{item.title}</h3><p className="text-slate-500 leading-relaxed">{item.text}</p></div>
             })}
           </div>
         </section>
-        <footer className="bg-slate-950 text-white px-6 py-12 text-center"><h2 className="text-2xl font-bold text-blue-400">HEELING</h2><p className="text-slate-400 mt-2">Healthcare, Connected.</p><p className="text-slate-500 text-sm mt-8">© 2026 HEELING. All rights reserved.</p></footer>
+        <footer className="bg-slate-950 text-white px-6 py-12 text-center"><h2 className="text-2xl font-bold text-teal-300">HEELING</h2><p className="text-slate-400 mt-2">Healthcare, Connected.</p><p className="text-slate-500 text-sm mt-8">© 2026 HEELING. All rights reserved.</p></footer>
       </main>
     </div>
   )
