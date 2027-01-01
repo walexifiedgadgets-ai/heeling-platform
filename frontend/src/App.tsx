@@ -94,7 +94,7 @@ function App() {
   const [saving, setSaving] = useState(false)
   const [profileError, setProfileError] = useState('')
   const [profileMessage, setProfileMessage] = useState('')
-  const [activeView, setActiveView] = useState<'home' | 'create-post' | 'overview' | 'profile' | 'identities' | 'identity-detail' | 'directory' | 'menu' | 'member-profile' | 'messages' | 'health-assistant'>(() => {
+  const [activeView, setActiveView] = useState<'home' | 'create-post' | 'overview' | 'profile' | 'identities' | 'identity-detail' | 'directory' | 'menu' | 'member-profile' | 'messages' | 'health-assistant' | 'connection-requests'>(() => {
     const savedView = window.localStorage.getItem('heeling-active-view')
     const restorableViews = ['home', 'create-post', 'overview', 'profile', 'identities', 'directory', 'menu', 'messages', 'health-assistant']
     return restorableViews.includes(savedView || '') ? savedView as 'home' | 'create-post' | 'overview' | 'profile' | 'identities' | 'directory' | 'menu' | 'messages' | 'health-assistant' : 'home'
@@ -140,6 +140,10 @@ function App() {
   const [memberProfileError, setMemberProfileError] = useState('')
   const [memberConnection, setMemberConnection] = useState<any>(null)
   const [connectionBusy, setConnectionBusy] = useState(false)
+  const [connectionRequests, setConnectionRequests] = useState<any[]>([])
+  const [identityFollowIds, setIdentityFollowIds] = useState<string[]>([])
+  const [relationshipBusyId, setRelationshipBusyId] = useState<string | null>(null)
+  const [relationshipError, setRelationshipError] = useState('')
   const [conversations, setConversations] = useState<any[]>([])
   const [messages, setMessages] = useState<any[]>([])
   const [selectedConversationId, setSelectedConversationId] = useState<string | null>(null)
@@ -553,6 +557,63 @@ function App() {
     return () => { mounted = false }
   }, [activeView])
 
+  useEffect(() => {
+    if (!session?.user || activeView !== 'directory') return
+    let mounted = true
+    async function loadFollows() {
+      const { data, error } = await supabase.from('identity_follows').select('identity_id')
+      if (!mounted) return
+      if (error) setRelationshipError(error.message)
+      else setIdentityFollowIds((data || []).map((row: any) => row.identity_id))
+    }
+    loadFollows()
+    return () => { mounted = false }
+  }, [activeView, session?.user.id])
+
+  useEffect(() => {
+    if (!session?.user || activeView !== 'connection-requests') return
+    let mounted = true
+    async function loadRequests() {
+      const { data, error } = await supabase.from('member_connections')
+        .select('id, requester_id, recipient_id, status, created_at')
+        .eq('recipient_id', session!.user.id).eq('status', 'pending')
+        .order('created_at', { ascending: false })
+      if (!mounted) return
+      if (error) setRelationshipError(error.message)
+      else {
+        const ids = (data || []).map((row: any) => row.requester_id)
+        const { data: people } = ids.length ? await supabase.from('public_member_profiles').select('id, full_name, username').in('id', ids) : { data: [] as any[] }
+        const map = Object.fromEntries((people || []).map((p: any) => [p.id, p]))
+        setConnectionRequests((data || []).map((row: any) => ({ ...row, person: map[row.requester_id] })))
+      }
+    }
+    loadRequests()
+    return () => { mounted = false }
+  }, [activeView, session?.user.id])
+
+  async function respondToConnectionRequest(id: string, status: 'accepted' | 'declined') {
+    setRelationshipBusyId(id)
+    setRelationshipError('')
+    const { error } = await supabase.from('member_connections')
+      .update({ status, updated_at: new Date().toISOString() }).eq('id', id)
+    if (error) setRelationshipError(error.message)
+    else setConnectionRequests(rows => rows.filter(row => row.id !== id))
+    setRelationshipBusyId(null)
+  }
+
+  async function toggleIdentityFollow(identityId: string) {
+    if (!session?.user || relationshipBusyId) return
+    setRelationshipBusyId(identityId)
+    setRelationshipError('')
+    const isFollowing = identityFollowIds.includes(identityId)
+    const { error } = isFollowing
+      ? await supabase.from('identity_follows').delete().eq('identity_id', identityId).eq('follower_user_id', session.user.id)
+      : await supabase.from('identity_follows').insert({ identity_id: identityId, follower_user_id: session.user.id })
+    if (error) setRelationshipError(error.message)
+    else setIdentityFollowIds(ids => isFollowing ? ids.filter(id => id !== identityId) : [...ids, identityId])
+    setRelationshipBusyId(null)
+  }
+
   async function createIdentity(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!session?.user) return
@@ -825,6 +886,7 @@ function App() {
                   <button onClick={() => setActiveView('create-post')} className="flex items-center gap-3 rounded-xl bg-slate-50 p-4 text-left font-semibold hover:bg-teal-50"><Plus className="text-teal-700" />Create post</button>
                   <button onClick={() => setActiveView('directory')} className="flex items-center gap-3 rounded-xl bg-slate-50 p-4 text-left font-semibold hover:bg-teal-50"><Globe2 className="text-teal-700" />Public directory</button>
                   <button onClick={() => { setActiveView('messages'); setSelectedConversationId(null) }} className="flex items-center gap-3 rounded-xl bg-slate-50 p-4 text-left font-semibold hover:bg-teal-50"><MessageCircle className="text-teal-700" />Messages</button>
+                  <button onClick={() => { setRelationshipError(''); setActiveView('connection-requests') }} className="flex items-center gap-3 rounded-xl bg-slate-50 p-4 text-left font-semibold hover:bg-teal-50"><Users className="text-teal-700" />Connection requests</button>
                 </div>
               </div>
               <div className="rounded-2xl border border-slate-200 bg-white p-5">
@@ -876,6 +938,18 @@ function App() {
                 <h2 className="font-bold">Privacy reminder</h2>
                 <p className="mt-2 text-sm leading-relaxed text-slate-500">Do not enter names, contact details, medical records, test results or other sensitive personal health information into this early-access page. No health conversation is being sent to an AI service or saved by this feature.</p>
               </div>
+            </section>
+          )}
+
+          {activeView === 'connection-requests' && (
+            <section className="mx-auto max-w-3xl space-y-5">
+              <button type="button" onClick={() => setActiveView('menu')} className="text-sm font-semibold text-blue-700">← Back to Menu</button>
+              <div><h1 className="text-2xl font-bold">Connection requests</h1><p className="mt-1 text-sm text-slate-500">Accept a request to become connected. Declining does not notify the sender.</p></div>
+              {relationshipError && <div className="rounded-xl bg-amber-50 p-3 text-sm text-amber-800">{relationshipError}</div>}
+              {connectionRequests.length ? connectionRequests.map(request => <article key={request.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4">
+                <div><p className="font-semibold">{request.person?.full_name || 'HEELING member'}</p>{request.person?.username && <p className="text-xs text-slate-500">@{request.person.username}</p>}</div>
+                <div className="flex gap-2"><button type="button" disabled={relationshipBusyId === request.id} onClick={() => respondToConnectionRequest(request.id, 'accepted')} className="rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white">Accept</button><button type="button" disabled={relationshipBusyId === request.id} onClick={() => respondToConnectionRequest(request.id, 'declined')} className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-600">Decline</button></div>
+              </article>) : <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">You have no pending connection requests.</div>}
             </section>
           )}
 
@@ -1125,7 +1199,9 @@ function App() {
                   <select value={directoryType} onChange={event => setDirectoryType(event.target.value)} className="border border-slate-200 rounded-xl px-3 py-3 bg-white"><option value="all">All identity types</option><option value="professional">Professionals</option><option value="organisation">Organisations</option><option value="business">Businesses</option><option value="seller">Sellers</option><option value="personal">Personal profiles</option></select>
                 </div>
                 {directoryError && <div className="rounded-xl border border-red-100 bg-red-50 p-4 text-sm text-red-700">{directoryError}</div>}
-                {directoryLoading ? <div className="flex items-center gap-2 text-slate-500"><Loader2 size={18} className="animate-spin" /> Loading public identities...</div> : filtered.length ? <div className="grid grid-cols-1 md:grid-cols-2 gap-4">{filtered.map(item => <article key={item.id} className="bg-white border border-slate-200 rounded-2xl p-5"><div className="flex items-center justify-between gap-3"><span className="text-xs font-semibold uppercase tracking-wide text-teal-700 bg-teal-50 rounded-full px-3 py-1">{item.identity_type}</span><span className="text-xs text-green-700 bg-green-50 rounded-full px-3 py-1">Published</span></div><h2 className="text-xl font-bold mt-4">{item.display_name}</h2><p className="text-sm text-slate-600 mt-2 leading-relaxed">{item.description || 'No description provided.'}</p>{(item.location || item.country) && <p className="text-xs text-slate-500 mt-4">{[item.location, item.country].filter(Boolean).join(', ')}</p>}{item.website && <a href={item.website} target="_blank" rel="noreferrer" className="inline-flex mt-4 text-sm font-semibold text-teal-700 hover:underline">Visit website <ArrowRight size={15} className="ml-1" /></a>}</article>)}</div> : <div className="bg-white border border-dashed border-slate-300 rounded-2xl p-10 text-center"><Globe2 size={30} className="mx-auto text-slate-300" /><h2 className="font-bold mt-3">{publicIdentities.length ? 'No matching identities' : 'No published identities yet'}</h2><p className="text-sm text-slate-500 mt-2">{publicIdentities.length ? 'Try another search or identity type.' : 'Published profiles will appear here when their owners make them public.'}</p></div>}
+                {relationshipError && <div className="rounded-xl border border-amber-100 bg-amber-50 p-3 text-sm text-amber-800">{relationshipError}</div>}
+                {directoryLoading ? <div className="flex items-center gap-2 text-slate-500"><Loader2 size={18} className="animate-spin" /> Loading public identities...</div> : filtered.length ? <div className="grid grid-cols-1 md:grid-cols-2 gap-4">{filtered.map(item => <article key={item.id} className="bg-white border border-slate-200 rounded-2xl p-5"><div className="flex items-center justify-between gap-3"><span className="text-xs font-semibold uppercase tracking-wide text-teal-700 bg-teal-50 rounded-full px-3 py-1">{item.identity_type}</span><span className="text-xs text-green-700 bg-green-50 rounded-full px-3 py-1">Published</span></div><h2 className="text-xl font-bold mt-4">{item.display_name}</h2>
+                {item.identity_type !== 'personal' && <button type="button" onClick={() => toggleIdentityFollow(item.id)} disabled={relationshipBusyId === item.id} className={`mt-3 rounded-xl px-4 py-2 text-sm font-semibold disabled:opacity-50 ${identityFollowIds.includes(item.id) ? 'border border-slate-200 text-slate-700' : 'bg-blue-600 text-white'}`}>{relationshipBusyId === item.id ? 'Please wait...' : identityFollowIds.includes(item.id) ? 'Following · Unfollow' : 'Follow'}</button>}<p className="text-sm text-slate-600 mt-2 leading-relaxed">{item.description || 'No description provided.'}</p>{(item.location || item.country) && <p className="text-xs text-slate-500 mt-4">{[item.location, item.country].filter(Boolean).join(', ')}</p>}{item.website && <a href={item.website} target="_blank" rel="noreferrer" className="inline-flex mt-4 text-sm font-semibold text-teal-700 hover:underline">Visit website <ArrowRight size={15} className="ml-1" /></a>}</article>)}</div> : <div className="bg-white border border-dashed border-slate-300 rounded-2xl p-10 text-center"><Globe2 size={30} className="mx-auto text-slate-300" /><h2 className="font-bold mt-3">{publicIdentities.length ? 'No matching identities' : 'No published identities yet'}</h2><p className="text-sm text-slate-500 mt-2">{publicIdentities.length ? 'Try another search or identity type.' : 'Published profiles will appear here when their owners make them public.'}</p></div>}
                 <p className="text-xs text-slate-400">Only profiles marked public appear here. Private contact details and private images are not displayed. Publication does not mean an identity or credential has been verified.</p>
               </section>
             )
