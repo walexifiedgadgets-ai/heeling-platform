@@ -123,6 +123,7 @@ function App() {
   const [statusComposerOpen, setStatusComposerOpen] = useState(false)
   const [statusPosting, setStatusPosting] = useState(false)
   const [statusError, setStatusError] = useState('')
+  const [selectedStatusId, setSelectedStatusId] = useState<string | null>(null)
   const [feedLoading, setFeedLoading] = useState(false)
   const [feedError, setFeedError] = useState('')
   const [postDraft, setPostDraft] = useState('')
@@ -295,8 +296,18 @@ function App() {
       setFeedLoading(false)
     }
     loadFeed()
-    const loadStatuses = async () => {
-      const { data, error } = await supabase.from('member_statuses').select('id, author_id, content, created_at, expires_at, author:profiles!member_statuses_author_id_fkey(full_name, username)').gt('expires_at', new Date().toISOString()).order('created_at', { ascending: false })
+    return () => { mounted = false }
+  }, [session?.user.id, activeView])
+
+  useEffect(() => {
+    if (!session?.user || activeView !== 'messages') return
+    let mounted = true
+    async function loadStatuses() {
+      setStatusError('')
+      const { data, error } = await supabase.from('member_statuses')
+        .select('id, author_id, content, created_at, expires_at, author:profiles!member_statuses_author_id_fkey(full_name, username)')
+        .gt('expires_at', new Date().toISOString())
+        .order('created_at', { ascending: false })
       if (!mounted) return
       if (error) setStatusError(error.message)
       else setStatuses(data || [])
@@ -967,7 +978,17 @@ function App() {
 
           {activeView === 'messages' && (
             <section className="mx-auto max-w-5xl space-y-5">
-              <div><p className="text-sm font-semibold text-teal-700">PRIVATE COMMUNICATION</p><h1 className="mt-1 text-3xl font-bold">Messages</h1><p className="mt-2 text-sm text-slate-500">Start a private conversation with another HEELING member. New conversations arrive as message requests.</p></div>
+              <div><p className="text-sm font-semibold text-teal-700">PRIVATE COMMUNICATION</p><h1 className="mt-1 text-3xl font-bold">Messages</h1><p className="mt-2 text-sm text-slate-500">Your member statuses and private conversations in one place.</p></div>
+              <section className="rounded-2xl border border-slate-200 bg-white p-4">
+                <div className="mb-3 flex items-center justify-between gap-3"><div><h2 className="font-bold">Status</h2><p className="text-xs text-slate-400">Updates from your connections · expires after 24 hours</p></div><button type="button" onClick={() => setStatusComposerOpen(value => !value)} className="inline-flex items-center gap-1 rounded-xl bg-blue-600 px-3 py-2 text-xs font-semibold text-white"><CirclePlus size={16}/> Add status</button></div>
+                <div className="flex gap-3 overflow-x-auto pb-2">
+                  <button type="button" onClick={() => setStatusComposerOpen(value => !value)} className="flex w-24 shrink-0 flex-col items-center gap-2 rounded-xl border border-blue-100 bg-blue-50 p-3 text-center"><span className="flex h-12 w-12 items-center justify-center rounded-full bg-blue-600 text-white"><CirclePlus size={25}/></span><span className="text-xs font-semibold text-blue-700">My status</span></button>
+                  {statuses.map(status => <button type="button" key={status.id} onClick={() => setSelectedStatusId(status.id)} className="flex w-24 shrink-0 flex-col items-center gap-2 rounded-xl border border-slate-200 p-3 text-center"><span className="flex h-12 w-12 items-center justify-center rounded-full border-2 border-blue-500 bg-blue-50 text-blue-700"><UserCircle2 size={27}/></span><span className="w-full truncate text-xs font-semibold">{status.author?.full_name?.trim() || status.author?.username || 'HEELING member'}</span><span className="text-[10px] text-slate-400">Status</span></button>)}
+                </div>
+                {statusComposerOpen && <form onSubmit={publishStatus} className="mt-3 space-y-2 border-t border-slate-100 pt-3"><textarea value={statusDraft} onChange={event => setStatusDraft(event.target.value)} maxLength={500} rows={3} placeholder="Share a quick status update..." className="w-full rounded-xl border border-slate-200 p-3 text-sm outline-none focus:border-blue-500"/><div className="flex items-center justify-between"><span className="text-xs text-slate-400">{statusDraft.length}/500</span><button type="submit" disabled={statusPosting || !statusDraft.trim()} className="rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{statusPosting ? 'Publishing...' : 'Share status'}</button></div></form>}
+                {statusError && <p className="mt-2 rounded-lg bg-red-50 p-2 text-sm text-red-700">{statusError}</p>}
+              </section>
+              {selectedStatusId && (() => { const item = statuses.find(status => status.id === selectedStatusId); return item ? <div role="dialog" aria-modal="true" className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/80 p-5" onClick={() => setSelectedStatusId(null)}><div className="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl" onClick={event => event.stopPropagation()}><div className="flex items-center justify-between gap-3"><div><p className="font-bold">{item.author?.full_name?.trim() || item.author?.username || 'HEELING member'}</p><p className="text-xs text-slate-400">{new Date(item.created_at).toLocaleString()}</p></div><button type="button" onClick={() => setSelectedStatusId(null)} aria-label="Close status" className="rounded-full p-2 text-slate-500 hover:bg-slate-100"><X size={20}/></button></div><p className="my-12 whitespace-pre-wrap break-words text-center text-xl leading-relaxed text-slate-800">{item.content}</p><p className="text-center text-xs text-slate-400">Status · disappears after 24 hours</p></div></div> : null })()}
               <form onSubmit={startConversation} className="flex flex-col gap-2 rounded-2xl border border-slate-200 bg-white p-4 sm:flex-row">
                 <input value={messageUsername} onChange={event => setMessageUsername(event.target.value)} placeholder="Enter a member's username" className="min-w-0 flex-1 rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-blue-500" />
                 <button type="submit" disabled={startingMessage || !messageUsername.trim()} className="rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white disabled:opacity-50">{startingMessage ? 'Starting...' : 'New message'}</button>
@@ -1014,16 +1035,6 @@ function App() {
               </div>
 
               <button type="button" onClick={() => setActiveView('create-post')} className="flex w-full items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-sm"><div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-50 text-blue-700"><UserCircle2 size={25} /></div><span className="flex-1 rounded-full bg-slate-50 px-4 py-3 text-sm text-slate-500">What's on your mind?</span><Plus size={20} className="text-blue-600" /></button>
-
-              <section className="rounded-2xl border border-slate-200 bg-white p-4">
-                <div className="mb-3 flex items-center justify-between"><h2 className="font-bold">Status</h2><span className="text-xs text-slate-400">Disappears after 24 hours</span></div>
-                <div className="flex gap-3 overflow-x-auto pb-2">
-                  <button type="button" onClick={() => setStatusComposerOpen(value => !value)} className="flex w-28 shrink-0 flex-col items-center gap-2 rounded-xl border border-blue-100 bg-blue-50 p-3 text-center"><span className="flex h-12 w-12 items-center justify-center rounded-full bg-blue-600 text-white"><CirclePlus size={25} /></span><span className="text-xs font-semibold text-blue-700">Create status</span></button>
-                  {statuses.map(status => <button type="button" key={status.id} onClick={() => setStatusError(`${status.author?.full_name || 'Member'}: ${status.content}`)} className="flex w-28 shrink-0 flex-col items-center gap-2 rounded-xl border border-slate-200 p-3 text-center"><span className="flex h-12 w-12 items-center justify-center rounded-full border-2 border-blue-500 bg-blue-50 text-blue-700"><UserCircle2 size={27} /></span><span className="w-full truncate text-xs font-semibold">{status.author?.full_name || 'Member'}</span><span className="text-[10px] text-slate-400">Status</span></button>)}
-                </div>
-                {statusComposerOpen && <form onSubmit={publishStatus} className="mt-3 space-y-2 border-t border-slate-100 pt-3"><textarea value={statusDraft} onChange={event => setStatusDraft(event.target.value)} maxLength={500} rows={3} placeholder="Share a quick status update..." className="w-full rounded-xl border border-slate-200 p-3 text-sm outline-none focus:border-blue-500" /><div className="flex items-center justify-between"><span className="text-xs text-slate-400">{statusDraft.length}/500</span><button type="submit" disabled={statusPosting || !statusDraft.trim()} className="rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{statusPosting ? 'Publishing...' : 'Share status'}</button></div></form>}
-                {statusError && <p className="mt-2 rounded-lg bg-blue-50 p-2 text-sm text-blue-800">{statusError}</p>}
-              </section>
 
               {feedError && <div className="rounded-xl border border-red-100 bg-red-50 p-4 text-sm text-red-700">{feedError}</div>}
 
