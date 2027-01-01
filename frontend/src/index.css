@@ -1,6 +1,11 @@
 @import "tailwindcss";
 
 :root {
+  --heeling-white: #FFFFFF;
+  --heeling-blue: #2563EB;
+  --heeling-teal: #0F766E;
+  --heeling-navy: #102A43;
+  --heeling-ice: #EAF3FF;
   font-family: Inter, Arial, sans-serif;
   color: #102a43;
   background: #ffffff;
